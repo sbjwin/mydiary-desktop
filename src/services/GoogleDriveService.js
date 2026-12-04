@@ -3,11 +3,20 @@
  * PC 로컬 파일 백업/복원 및 구글 드라이브(appDataFolder) 클라우드 동기화 서비스
  */
 
-import { Database } from '../database/Database';
+import { Database } from '../database/Database.js';
 
 const GOOGLE_AUTH_KEY = '@mydiary:google_auth';
 const BACKUP_FILE_NAME = 'mydiary_backup.json';
 const MOCK_STORAGE_KEY = '@mydiary:mock_cloud_storage';
+const PERMANENT_AUTH_ERROR_CODES = new Set(['invalid_grant']);
+
+const createAuthError = (message, { errorCode = 'auth_error', requiresReauth = false, isTransient = false } = {}) => {
+  const err = new Error(message);
+  err.errorCode = errorCode;
+  err.requiresReauth = requiresReauth;
+  err.isTransient = isTransient;
+  return err;
+};
 
 export const GoogleDriveService = {
   // -------------------------------------------------------------
@@ -15,7 +24,7 @@ export const GoogleDriveService = {
   // -------------------------------------------------------------
   isMockMode: () => {
     // 1. Vite 환경 변수로 명시적 활성화된 경우
-    if (import.meta.env.VITE_USE_MOCK_GOOGLE === 'true') return true;
+    if (import.meta.env?.VITE_USE_MOCK_GOOGLE === 'true') return true;
     // 2. 현재 로그인 세션이 Mock 계정인 경우
     const auth = GoogleDriveService.getAuthState();
     if (auth.isMock) return true;
@@ -120,39 +129,119 @@ export const GoogleDriveService = {
     }
   },
 
-  getValidAccessToken: async () => {
+  getValidAccessToken: async (options = {}) => {
+    const { forceRefresh = false } = options;
+    const raw = localStorage.getItem(GOOGLE_AUTH_KEY);
+    if (!raw) return null;
+
+    let parsed;
     try {
-      const raw = localStorage.getItem(GOOGLE_AUTH_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!parsed.accessToken) return null;
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      console.error('Failed to parse stored Google auth state:', err);
+      return null;
+    }
 
-      // Mock 모드 계정인 경우 갱신 없이 가상 토큰 그대로 반환
-      if (parsed.isMock) {
-        return parsed.accessToken;
-      }
+    if (!parsed.accessToken) return null;
 
-      // 만료 확인 (기본 1시간 만료 기준 5분 전이면 갱신 시도)
-      const savedAt = parsed.savedAt ? new Date(parsed.savedAt).getTime() : 0;
-      const expiresInMs = (parsed.expiresIn || 3600) * 1000;
-      const isExpired = Date.now() - savedAt > expiresInMs - 300000;
+    // Mock 모드 계정인 경우 갱신 없이 가상 토큰 그대로 반환
+    if (parsed.isMock) {
+      return parsed.accessToken;
+    }
 
-      if (isExpired && parsed.refreshToken && window.electronAPI?.googleRefresh) {
-        const refreshRes = await window.electronAPI.googleRefresh(parsed.refreshToken);
-        if (refreshRes && refreshRes.success) {
+    // 만료 확인 (기본 1시간 만료 기준 5분 전이면 갱신 시도)
+    const savedAt = parsed.savedAt ? new Date(parsed.savedAt).getTime() : 0;
+    const expiresInMs = (parsed.expiresIn || 3600) * 1000;
+    const isExpired = forceRefresh || !savedAt || Date.now() - savedAt > expiresInMs - 300000;
+
+    if (isExpired) {
+      if (parsed.refreshToken && window.electronAPI?.googleRefresh) {
+        let refreshRes;
+        try {
+          refreshRes = await window.electronAPI.googleRefresh(parsed.refreshToken);
+        } catch (err) {
+          throw createAuthError(
+            '구글 인증 토큰을 갱신하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
+            { errorCode: 'network_error', isTransient: true }
+          );
+        }
+
+        if (refreshRes && refreshRes.success && refreshRes.accessToken) {
           parsed.accessToken = refreshRes.accessToken;
           parsed.expiresIn = refreshRes.expiresIn || 3600;
           parsed.savedAt = new Date().toISOString();
+          if (refreshRes.refreshToken) {
+            parsed.refreshToken = refreshRes.refreshToken;
+          }
           localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(parsed));
           return parsed.accessToken;
         }
+
+        if (PERMANENT_AUTH_ERROR_CODES.has(refreshRes?.errorCode)) {
+          await GoogleDriveService.signOut();
+          throw createAuthError(
+            '구글 인증이 만료되었거나 권한이 해제되었습니다. 다시 로그인해 주세요.',
+            { errorCode: refreshRes.errorCode, requiresReauth: true }
+          );
+        }
+
+        throw createAuthError(
+          '구글 인증 토큰을 갱신하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
+          { errorCode: refreshRes?.errorCode || 'refresh_failed', isTransient: true }
+        );
       }
 
-      return parsed.accessToken;
-    } catch (err) {
-      console.error('Failed to get or refresh access token:', err);
-      return null;
+      if (forceRefresh) {
+        await GoogleDriveService.signOut();
+        throw createAuthError(
+          '구글 인증이 만료되었습니다. 다시 로그인해 주세요.',
+          { errorCode: 'missing_refresh_token', requiresReauth: true }
+        );
+      }
     }
+
+    return parsed.accessToken;
+  },
+
+  fetchWithGoogleAuth: async (url, fetchOptions = {}) => {
+    const accessToken = await GoogleDriveService.getValidAccessToken();
+    if (!accessToken) {
+      throw createAuthError(
+        '유효한 구글 인증 토큰을 가져올 수 없습니다. 다시 로그인해 주세요.',
+        { errorCode: 'missing_token', requiresReauth: true }
+      );
+    }
+
+    const buildHeaders = (token) => ({
+      ...(fetchOptions.headers || {}),
+      Authorization: `Bearer ${token}`,
+    });
+
+    let res = await fetch(url, {
+      ...fetchOptions,
+      headers: buildHeaders(accessToken),
+    });
+
+    if (res.status === 401) {
+      const authState = GoogleDriveService.getAuthState();
+      if (authState.refreshToken && window.electronAPI?.googleRefresh) {
+        const refreshedToken = await GoogleDriveService.getValidAccessToken({ forceRefresh: true });
+        res = await fetch(url, {
+          ...fetchOptions,
+          headers: buildHeaders(refreshedToken),
+        });
+      }
+
+      if (res.status === 401) {
+        await GoogleDriveService.signOut();
+        throw createAuthError(
+          '구글 인증이 만료되었습니다. 다시 로그인해 주세요.',
+          { errorCode: 'unauthorized', requiresReauth: true }
+        );
+      }
+    }
+
+    return res;
   },
 
   signIn: async () => {
@@ -181,7 +270,10 @@ export const GoogleDriveService = {
       }
 
       if (!res || !res.success) {
-        throw new Error(res?.error || '구글 로그인에 실패했습니다.');
+        const err = new Error(res?.error || '구글 로그인에 실패했습니다.');
+        err.canceled = Boolean(res?.canceled);
+        err.errorCode = res?.errorCode || 'unknown';
+        throw err;
       }
 
       const authData = {
@@ -199,6 +291,13 @@ export const GoogleDriveService = {
       console.error('Google Sign-In Error:', err);
       throw err;
     }
+  },
+
+  cancelSignIn: async () => {
+    if (window.electronAPI?.cancelGoogleLogin) {
+      return await window.electronAPI.cancelGoogleLogin();
+    }
+    return { success: false };
   },
 
   signOut: async () => {
@@ -249,26 +348,14 @@ export const GoogleDriveService = {
         };
       }
 
-      const accessToken = await GoogleDriveService.getValidAccessToken();
-      if (!accessToken) {
-        throw new Error('유효한 구글 인증 토큰을 가져올 수 없습니다. 다시 로그인해 주세요.');
-      }
-
-      // 1. appDataFolder에서 mydiary_backup.json 검색
+      // 1. appDataFolder에서 mydiary_backup.json 검색 (토큰 자동 갱신 및 401 재시도 포함)
       const q = encodeURIComponent(`name='${BACKUP_FILE_NAME}' and trashed=false`);
-      const searchRes = await fetch(
-        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,size,modifiedTime)`,
-        {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        }
+      const searchRes = await GoogleDriveService.fetchWithGoogleAuth(
+        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,size,modifiedTime)`
       );
 
       const searchData = await searchRes.json();
       if (searchData.error) {
-        if (searchData.error.code === 401) {
-          GoogleDriveService.signOut();
-          throw new Error('구글 인증이 만료되었습니다. 다시 로그인해 주세요.');
-        }
         throw new Error(`Google API 오류: ${searchData.error.message}`);
       }
 
@@ -281,11 +368,8 @@ export const GoogleDriveService = {
       const backupFile = searchData.files[0];
 
       // 2. 백업 파일 내용 다운로드
-      const downloadRes = await fetch(
-        `https://www.googleapis.com/drive/v3/files/${backupFile.id}?alt=media`,
-        {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        }
+      const downloadRes = await GoogleDriveService.fetchWithGoogleAuth(
+        `https://www.googleapis.com/drive/v3/files/${backupFile.id}?alt=media`
       );
 
       if (!downloadRes.ok) {
@@ -336,26 +420,14 @@ export const GoogleDriveService = {
         };
       }
 
-      const accessToken = await GoogleDriveService.getValidAccessToken();
-      if (!accessToken) {
-        throw new Error('유효한 구글 인증 토큰을 가져올 수 없습니다. 다시 로그인해 주세요.');
-      }
-
-      // 1. 기존 파일 존재 여부 확인
+      // 1. 기존 파일 존재 여부 확인 (토큰 자동 갱신 및 401 재시도 포함)
       const q = encodeURIComponent(`name='${BACKUP_FILE_NAME}' and trashed=false`);
-      const searchRes = await fetch(
-        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`,
-        {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        }
+      const searchRes = await GoogleDriveService.fetchWithGoogleAuth(
+        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`
       );
 
       const searchData = await searchRes.json();
       if (searchData.error) {
-        if (searchData.error.code === 401) {
-          GoogleDriveService.signOut();
-          throw new Error('구글 인증이 만료되었습니다. 다시 로그인해 주세요.');
-        }
         throw new Error(`Google API 오류: ${searchData.error.message}`);
       }
 
@@ -389,10 +461,9 @@ export const GoogleDriveService = {
         closeDelim;
 
       // 2. 업로드 요청 전송
-      const uploadRes = await fetch(uploadUrl, {
+      const uploadRes = await GoogleDriveService.fetchWithGoogleAuth(uploadUrl, {
         method,
         headers: {
-          Authorization: `Bearer ${accessToken}`,
           'Content-Type': `multipart/related; boundary=${boundary}`,
         },
         body: body,

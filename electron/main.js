@@ -579,14 +579,74 @@ ipcMain.handle('repair-google-auth', async () => {
   }
 });
 
+let activeGoogleAuthSession = null;
+
+ipcMain.handle('google-auth-cancel', async () => {
+  if (activeGoogleAuthSession) {
+    activeGoogleAuthSession.cancel('구글 로그인이 취소되었습니다.');
+    return { success: true, canceled: true };
+  }
+  return { success: true, canceled: false };
+});
+
 ipcMain.handle('google-auth-login', async () => {
+  if (activeGoogleAuthSession) {
+    activeGoogleAuthSession.cancel('새로운 로그인 요청으로 이전 인증이 취소되었습니다.');
+  }
+
   return new Promise((resolve) => {
+    let settled = false;
+    let server = null;
+    let timeoutId = null;
+
+    const session = {
+      cancel: (reason = '구글 로그인이 취소되었습니다.') => {
+        finishSession({
+          success: false,
+          canceled: true,
+          errorCode: 'user_canceled',
+          error: reason,
+        });
+      },
+    };
+    activeGoogleAuthSession = session;
+
+    const finishSession = (result) => {
+      if (settled) return;
+      settled = true;
+
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+
+      if (server) {
+        try {
+          if (typeof server.closeAllConnections === 'function' && (result.canceled || result.errorCode === 'timeout')) {
+            server.closeAllConnections();
+          }
+          server.close();
+        } catch (_) {}
+      }
+
+      if (activeGoogleAuthSession === session) {
+        activeGoogleAuthSession = null;
+      }
+
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.focus();
+      }
+
+      resolve(result);
+    };
+
     try {
       const { clientId, clientSecret, isMock } = getGoogleAuthConfig();
 
       if (isMock) {
         console.log('[Google Auth] GCP 키가 없거나 개발 Mock 모드가 활성화되어 가상(Mock) 계정으로 로그인합니다.');
-        return resolve({
+        return finishSession({
           success: true,
           isMock: true,
           accessToken: 'mock_access_token_' + Date.now(),
@@ -602,8 +662,9 @@ ipcMain.handle('google-auth-login', async () => {
       }
 
       if (!clientId || !clientSecret) {
-        return resolve({
+        return finishSession({
           success: false,
+          errorCode: 'missing_config',
           error: '.env 파일에 유효한 GOOGLE_CLIENT_ID 또는 GOOGLE_CLIENT_SECRET이 설정되어 있지 않습니다. (템플릿 플레이스홀더 감지됨)',
         });
       }
@@ -614,9 +675,11 @@ ipcMain.handle('google-auth-login', async () => {
       const oauthState = crypto.randomBytes(16).toString('hex');
 
       // 2. 임시 로컬 루프백 서버 구동 (포트 0 -> 사용 가능한 빈 포트 자동 바인딩)
-      const server = http.createServer(async (req, res) => {
+      server = http.createServer(async (req, res) => {
         try {
-          const reqUrl = new URL(req.url, 'http://127.0.0.1:' + server.address().port);
+          const address = server.address();
+          const port = address && typeof address === 'object' ? address.port : 0;
+          const reqUrl = new URL(req.url, 'http://127.0.0.1:' + port);
 
           // favicon.ico 등 브라우저 부가 요청은 조용히 무시 (204 처리)
           if (reqUrl.pathname === '/favicon.ico' || req.method !== 'GET') {
@@ -645,8 +708,19 @@ ipcMain.handle('google-auth-login', async () => {
               <body><div class="card"><h2>❌ 로그인 취소 또는 오류</h2><p>${authError}</p></div></body>
               </html>
             `);
-            server.close();
-            return resolve({ success: false, error: authError });
+            if (authError === 'access_denied') {
+              return finishSession({
+                success: false,
+                canceled: true,
+                errorCode: 'access_denied',
+                error: '구글 로그인이 취소되었습니다.',
+              });
+            }
+            return finishSession({
+              success: false,
+              errorCode: authError,
+              error: authError,
+            });
           }
 
           // RFC 6749 보안: CSRF 방어 state 토큰 일치 여부 검증
@@ -660,8 +734,11 @@ ipcMain.handle('google-auth-login', async () => {
               <body><div class="card"><h2>⚠️ 보안 검증 실패</h2><p>OAuth CSRF 보안 토큰이 일치하지 않습니다.</p></div></body>
               </html>
             `);
-            server.close();
-            return resolve({ success: false, error: 'OAuth CSRF state 검증에 실패했습니다.' });
+            return finishSession({
+              success: false,
+              errorCode: 'state_mismatch',
+              error: 'OAuth CSRF state 검증에 실패했습니다.',
+            });
           }
 
           if (authCode) {
@@ -682,7 +759,7 @@ ipcMain.handle('google-auth-login', async () => {
               code: authCode,
               code_verifier: codeVerifier,
               grant_type: 'authorization_code',
-              redirect_uri: 'http://127.0.0.1:' + server.address().port,
+              redirect_uri: 'http://127.0.0.1:' + port,
             });
 
             const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
@@ -693,8 +770,11 @@ ipcMain.handle('google-auth-login', async () => {
 
             const tokenData = await tokenRes.json();
             if (tokenData.error) {
-              server.close();
-              return resolve({ success: false, error: tokenData.error_description || tokenData.error });
+              return finishSession({
+                success: false,
+                errorCode: tokenData.error,
+                error: tokenData.error_description || tokenData.error,
+              });
             }
 
             // 4. 사용자 기본 프로필 정보 조회
@@ -708,8 +788,7 @@ ipcMain.handle('google-auth-login', async () => {
               console.warn('Failed to fetch userinfo:', uErr);
             }
 
-            server.close();
-            return resolve({
+            return finishSession({
               success: true,
               accessToken: tokenData.access_token,
               refreshToken: tokenData.refresh_token,
@@ -726,12 +805,25 @@ ipcMain.handle('google-auth-login', async () => {
           }
         } catch (serverErr) {
           console.error('OAuth loopback server error:', serverErr);
-          server.close();
-          resolve({ success: false, error: serverErr.message });
+          finishSession({
+            success: false,
+            errorCode: 'network_error',
+            error: serverErr.message,
+          });
         }
       });
 
+      server.on('error', (listenErr) => {
+        console.error('OAuth loopback listen error:', listenErr);
+        finishSession({
+          success: false,
+          errorCode: 'network_error',
+          error: listenErr.message,
+        });
+      });
+
       server.listen(0, '127.0.0.1', () => {
+        if (settled) return;
         const port = server.address().port;
         const redirectUri = 'http://127.0.0.1:' + port;
 
@@ -750,15 +842,20 @@ ipcMain.handle('google-auth-login', async () => {
       });
 
       // 5분 타임아웃 방어
-      setTimeout(() => {
-        try {
-          server.close();
-        } catch (_) {}
-        resolve({ success: false, error: '로그인 시간이 초과되었습니다 (타임아웃).' });
+      timeoutId = setTimeout(() => {
+        finishSession({
+          success: false,
+          errorCode: 'timeout',
+          error: '로그인 시간이 초과되었습니다 (타임아웃).',
+        });
       }, 300000);
     } catch (err) {
       console.error('google-auth-login handler failed:', err);
-      resolve({ success: false, error: err.message });
+      finishSession({
+        success: false,
+        errorCode: 'network_error',
+        error: err.message,
+      });
     }
   });
 });
@@ -778,10 +875,18 @@ ipcMain.handle('google-auth-refresh', async (event, refreshToken) => {
     }
 
     if (!clientId || !clientSecret) {
-      return { success: false, error: 'GOOGLE_CLIENT_ID 또는 GOOGLE_CLIENT_SECRET 설정이 누락되었습니다.' };
+      return {
+        success: false,
+        errorCode: 'missing_config',
+        error: 'GOOGLE_CLIENT_ID 또는 GOOGLE_CLIENT_SECRET 설정이 누락되었습니다.',
+      };
     }
     if (!refreshToken) {
-      return { success: false, error: '리프레시 토큰이 없습니다.' };
+      return {
+        success: false,
+        errorCode: 'missing_refresh_token',
+        error: '리프레시 토큰이 없습니다.',
+      };
     }
 
     const refreshParams = new URLSearchParams({
@@ -799,16 +904,25 @@ ipcMain.handle('google-auth-refresh', async (event, refreshToken) => {
 
     const data = await res.json();
     if (data.error) {
-      return { success: false, error: data.error_description || data.error };
+      return {
+        success: false,
+        errorCode: data.error,
+        error: data.error_description || data.error,
+      };
     }
 
     return {
       success: true,
       accessToken: data.access_token,
+      refreshToken: data.refresh_token || null,
       expiresIn: data.expires_in,
     };
   } catch (err) {
     console.error('google-auth-refresh failed:', err);
-    return { success: false, error: err.message };
+    return {
+      success: false,
+      errorCode: 'network_error',
+      error: err.message,
+    };
   }
 });

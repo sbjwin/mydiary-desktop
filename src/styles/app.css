@@ -1879,6 +1879,33 @@
   cursor: not-allowed;
 }
 
+.cloud-login-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-google-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-google-cancel:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background-color: rgba(239, 68, 68, 0.08);
+}
+
 .cloud-user-box {
   display: flex;
   align-items: center;

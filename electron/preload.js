@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('print-html', { htmlContent, title }),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   googleLogin: () => ipcRenderer.invoke('google-auth-login'),
+  cancelGoogleLogin: () => ipcRenderer.invoke('google-auth-cancel'),
   googleRefresh: (refreshToken) => ipcRenderer.invoke('google-auth-refresh', refreshToken),
   focusWindow: () => ipcRenderer.invoke('focus-window'),
   reloadEnv: () => ipcRenderer.invoke('reload-env'),

@@ -43,6 +43,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
   const dateUtils = await import('../src/utils/dateUtils.js');
   const dbModule = await import('../src/database/Database.js');
   const { Database, normalizeStudent } = dbModule;
+  const { GoogleDriveService } = await import('../src/services/GoogleDriveService.js');
 
   describe('1. 텍스트 및 XML 방어 이스케이프 (fileUtils)', () => {
     it('HWPX/DOCX XML 특수문자 5종(&, <, >, ", \')을 올바르게 이스케이프해야 한다', () => {
@@ -191,6 +192,191 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
       assert.strictEqual(remainingRecords.length, 1);
       assert.strictEqual(remainingRecords[0].id, 'rec-3');
       assert.strictEqual(remainingRecords[0].student_id, 'remain-stu');
+    });
+  });
+
+  describe('4. 구글 OAuth 토큰 갱신 및 401 자동 재시도 무결성 (GoogleDriveService)', () => {
+    const GOOGLE_AUTH_KEY = '@mydiary:google_auth';
+
+    beforeEach(() => {
+      global.localStorage.clear();
+    });
+
+    it('일시적 네트워크 오류로 토큰 갱신 실패 시 refreshToken을 삭제하지 않고 보존해야 한다', async () => {
+      const savedAuth = {
+        accessToken: 'expired_access_token',
+        refreshToken: 'valid_refresh_token',
+        expiresIn: 3600,
+        savedAt: new Date(Date.now() - 7200 * 1000).toISOString(),
+        isMock: false,
+      };
+      global.localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(savedAuth));
+
+      const prevElectronAPI = global.window.electronAPI;
+      global.window.electronAPI = {
+        googleLogin: async () => ({ success: false }),
+        googleRefresh: async () => ({
+          success: false,
+          errorCode: 'network_error',
+          error: 'fetch failed',
+        }),
+      };
+
+      try {
+        await assert.rejects(
+          () => GoogleDriveService.getValidAccessToken(),
+          (err) => err.isTransient === true && err.errorCode === 'network_error'
+        );
+
+        const persisted = JSON.parse(global.localStorage.getItem(GOOGLE_AUTH_KEY));
+        assert.strictEqual(persisted.refreshToken, 'valid_refresh_token');
+        assert.strictEqual(GoogleDriveService.getAuthState().isLoggedIn, true);
+      } finally {
+        global.window.electronAPI = prevElectronAPI;
+      }
+    });
+
+    it('영구 토큰 만료(invalid_grant) 시 인증 상태를 정리하고 requiresReauth 에러를 반환해야 한다', async () => {
+      const savedAuth = {
+        accessToken: 'expired_access_token',
+        refreshToken: 'revoked_refresh_token',
+        expiresIn: 3600,
+        savedAt: new Date(Date.now() - 7200 * 1000).toISOString(),
+        isMock: false,
+      };
+      global.localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(savedAuth));
+
+      const prevElectronAPI = global.window.electronAPI;
+      global.window.electronAPI = {
+        googleLogin: async () => ({ success: false }),
+        googleRefresh: async () => ({
+          success: false,
+          errorCode: 'invalid_grant',
+          error: 'Token has been expired or revoked.',
+        }),
+      };
+
+      try {
+        await assert.rejects(
+          () => GoogleDriveService.getValidAccessToken(),
+          (err) => err.requiresReauth === true && err.errorCode === 'invalid_grant'
+        );
+
+        assert.strictEqual(global.localStorage.getItem(GOOGLE_AUTH_KEY), null);
+        assert.strictEqual(GoogleDriveService.getAuthState().isLoggedIn, false);
+      } finally {
+        global.window.electronAPI = prevElectronAPI;
+      }
+    });
+
+    it('토큰 갱신 성공 시 새 accessToken과 회전 발급된 새 refreshToken을 함께 저장해야 한다', async () => {
+      const savedAuth = {
+        accessToken: 'old_access_token',
+        refreshToken: 'old_refresh_token',
+        expiresIn: 3600,
+        savedAt: new Date(Date.now() - 7200 * 1000).toISOString(),
+        isMock: false,
+      };
+      global.localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(savedAuth));
+
+      const prevElectronAPI = global.window.electronAPI;
+      global.window.electronAPI = {
+        googleLogin: async () => ({ success: false }),
+        googleRefresh: async () => ({
+          success: true,
+          accessToken: 'new_access_token',
+          refreshToken: 'rotated_refresh_token',
+          expiresIn: 3600,
+        }),
+      };
+
+      try {
+        const token = await GoogleDriveService.getValidAccessToken();
+        assert.strictEqual(token, 'new_access_token');
+
+        const persisted = JSON.parse(global.localStorage.getItem(GOOGLE_AUTH_KEY));
+        assert.strictEqual(persisted.accessToken, 'new_access_token');
+        assert.strictEqual(persisted.refreshToken, 'rotated_refresh_token');
+      } finally {
+        global.window.electronAPI = prevElectronAPI;
+      }
+    });
+
+    it('Drive API가 401을 반환하면 토큰을 강제 갱신한 뒤 1회 자동 재시도하여 복구해야 한다', async () => {
+      const savedAuth = {
+        accessToken: 'stale_access_token',
+        refreshToken: 'valid_refresh_token',
+        expiresIn: 3600,
+        savedAt: new Date().toISOString(),
+        isMock: false,
+      };
+      global.localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(savedAuth));
+
+      const prevElectronAPI = global.window.electronAPI;
+      const prevFetch = global.fetch;
+      let refreshCalls = 0;
+      let searchCalls = 0;
+
+      global.window.electronAPI = {
+        googleLogin: async () => ({ success: false }),
+        googleRefresh: async () => {
+          refreshCalls++;
+          return {
+            success: true,
+            accessToken: 'refreshed_access_token',
+            expiresIn: 3600,
+          };
+        },
+      };
+
+      global.fetch = async (url, opts = {}) => {
+        if (String(url).includes('/drive/v3/files?')) {
+          searchCalls++;
+          if (searchCalls === 1) {
+            assert.strictEqual(opts.headers?.Authorization, 'Bearer stale_access_token');
+            return {
+              status: 401,
+              ok: false,
+              json: async () => ({ error: { code: 401, message: 'Invalid Credentials' } }),
+            };
+          }
+          assert.strictEqual(opts.headers?.Authorization, 'Bearer refreshed_access_token');
+          return {
+            status: 200,
+            ok: true,
+            json: async () => ({ files: [{ id: 'file-1', name: 'mydiary_backup.json' }] }),
+          };
+        }
+
+        if (String(url).includes('/drive/v3/files/file-1?alt=media')) {
+          assert.strictEqual(opts.headers?.Authorization, 'Bearer refreshed_access_token');
+          return {
+            status: 200,
+            ok: true,
+            text: async () =>
+              JSON.stringify({
+                students: [{ id: 's1', name: '김테스트' }],
+                records: [],
+                weeklyPlans: {},
+                timestamp: '2026-12-04T00:00:00.000Z',
+              }),
+          };
+        }
+
+        throw new Error(`Unexpected fetch URL: ${url}`);
+      };
+
+      try {
+        const result = await GoogleDriveService.downloadCloudBackup();
+        assert.strictEqual(result.success, true);
+        assert.strictEqual(result.studentsCount, 1);
+        assert.strictEqual(refreshCalls, 1);
+        assert.strictEqual(searchCalls, 2);
+        assert.strictEqual(GoogleDriveService.getAuthState().accessToken, 'refreshed_access_token');
+      } finally {
+        global.window.electronAPI = prevElectronAPI;
+        global.fetch = prevFetch;
+      }
     });
   });
 });

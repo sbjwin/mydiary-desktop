@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Database } from '../database/Database';
 import { GoogleDriveService } from '../services/GoogleDriveService';
 import {
@@ -22,9 +22,19 @@ import {
   RotateCcw,
   ShieldCheck,
   Wrench,
+  X,
 } from 'lucide-react';
 
-import { showToast, showConfirm } from '../utils/dialog';
+import { showToast, showConfirm, focusAppWindow } from '../utils/dialog';
+
+const isConfigKeyError = (err) => {
+  if (!err) return false;
+  if (['missing_config', 'invalid_client', 'unauthorized_client'].includes(err.errorCode)) {
+    return true;
+  }
+  const msg = String(err.message || '');
+  return msg.includes('.env') || msg.includes('GOOGLE_CLIENT') || msg.includes('플레이스홀더');
+};
 
 export const BackupSettingTab = () => {
   const [stats, setStats] = useState({
@@ -45,6 +55,8 @@ export const BackupSettingTab = () => {
   const [restoreMode, setRestoreMode] = useState('merge'); // 'merge' | 'replace'
   const [rollbackSnapshot, setRollbackSnapshot] = useState(null);
   const [lastLoginError, setLastLoginError] = useState(null);
+  const [showRecoveryTools, setShowRecoveryTools] = useState(false);
+  const loginInProgressRef = useRef(false);
 
   const isBusy = !!processingAction;
   const isMock = auth.isMock || GoogleDriveService.isMockMode();
@@ -75,12 +87,20 @@ export const BackupSettingTab = () => {
   useEffect(() => {
     loadStats();
     checkAuth();
+    return () => {
+      if (loginInProgressRef.current) {
+        GoogleDriveService.cancelSignIn();
+      }
+    };
   }, []);
 
   // 1. 구글 로그인
   const handleGoogleLogin = async () => {
+    loginInProgressRef.current = true;
     setProcessingAction('login');
-    setStatusMessage({ type: 'info', text: '구글 로그인을 진행하는 중입니다...' });
+    setShowRecoveryTools(false);
+    setLastLoginError(null);
+    setStatusMessage({ type: 'info', text: '웹 브라우저에서 구글 로그인을 진행하는 중입니다...' });
     try {
       const authData = await GoogleDriveService.signIn();
       setAuth({
@@ -93,14 +113,35 @@ export const BackupSettingTab = () => {
       setStatusMessage({ type: 'success', text: `구글 드라이브 계정(${authData.user?.email || '인증됨'})${modeText}이 연결되었습니다.` });
       showToast(`구글 드라이브 계정이 연결되었습니다.${modeText}`, 'success');
       setLastLoginError(null);
+      setShowRecoveryTools(false);
     } catch (err) {
-      console.error('Login failed:', err);
-      setLastLoginError(err.message);
-      setStatusMessage({ type: 'error', text: `구글 로그인 실패: ${err.message}` });
-      showToast(`구글 로그인 실패: ${err.message}`, 'error');
+      if (err?.canceled || err?.errorCode === 'access_denied' || err?.errorCode === 'user_canceled') {
+        setStatusMessage({ type: 'info', text: '구글 로그인이 취소되었습니다.' });
+        showToast('구글 로그인이 취소되었습니다.', 'info');
+        setLastLoginError(null);
+        setShowRecoveryTools(false);
+      } else if (err?.errorCode === 'timeout') {
+        const timeoutMsg = '구글 로그인 대기 시간이 초과되었습니다. 브라우저에서 [계속] 버튼을 눌러 인증을 완료해 주세요.';
+        setLastLoginError(timeoutMsg);
+        setShowRecoveryTools(false);
+        setStatusMessage({ type: 'error', text: timeoutMsg });
+        showToast(timeoutMsg, 'error');
+      } else {
+        console.error('Login failed:', err);
+        setLastLoginError(err.message);
+        setShowRecoveryTools(isConfigKeyError(err));
+        setStatusMessage({ type: 'error', text: `구글 로그인 실패: ${err.message}` });
+        showToast(`구글 로그인 실패: ${err.message}`, 'error');
+      }
     } finally {
+      loginInProgressRef.current = false;
       setProcessingAction(null);
     }
+  };
+
+  // 1-0-a. 진행 중인 구글 로그인 대기 취소
+  const handleCancelGoogleLogin = async () => {
+    await GoogleDriveService.cancelSignIn();
   };
 
 
@@ -265,6 +306,8 @@ export const BackupSettingTab = () => {
           showToast(`스마트폰 백업 복원 성공 (학생 ${result.studentsCount}명, 일지 ${result.recordsCount}건)`, 'success');
         } catch (err) {
           console.error('Restore error:', err);
+          checkAuth();
+          setShowRecoveryTools(isConfigKeyError(err));
           setStatusMessage({ type: 'error', text: err.message });
           showToast(`클라우드 복원 실패: ${err.message}`, 'error');
         } finally {
@@ -295,6 +338,8 @@ export const BackupSettingTab = () => {
           showToast('구글 드라이브 백업이 성공적으로 완료되었습니다.', 'success');
         } catch (err) {
           console.error('Upload error:', err);
+          checkAuth();
+          setShowRecoveryTools(isConfigKeyError(err));
           setStatusMessage({ type: 'error', text: err.message });
           showToast(`클라우드 백업 실패: ${err.message}`, 'error');
         } finally {
@@ -407,8 +452,8 @@ export const BackupSettingTab = () => {
           </div>
         )}
 
-        {/* 인증 에러 발생 시 원클릭 자동 복구 도구 패널 */}
-        {(statusMessage?.type === 'error' || lastLoginError) && (
+        {/* 인증 키 설정 오류 발생 시 원클릭 자동 복구 도구 패널 */}
+        {showRecoveryTools && (
           <div className="auth-recovery-box">
             <div className="auth-recovery-header">
               <Wrench size={20} className="text-warning flex-shrink-0" />
@@ -554,21 +599,27 @@ export const BackupSettingTab = () => {
                   <LogOut size={14} /> 해제
                 </button>
               </div>
+            ) : processingAction === 'login' ? (
+              <div className="cloud-login-action-group">
+                <button className="btn-google-login" disabled>
+                  <RefreshCw size={16} className="spin-icon" /> 인증 대기 중...
+                </button>
+                <button
+                  type="button"
+                  className="btn-google-cancel"
+                  onClick={handleCancelGoogleLogin}
+                  title="진행 중인 구글 로그인 대기를 즉시 취소합니다."
+                >
+                  <X size={15} /> 취소
+                </button>
+              </div>
             ) : (
               <button
                 className="btn-google-login"
                 onClick={handleGoogleLogin}
                 disabled={isBusy}
               >
-                {processingAction === 'login' ? (
-                  <>
-                    <RefreshCw size={16} className="spin-icon" /> 인증 대기 중...
-                  </>
-                ) : (
-                  <>
-                    <LogIn size={16} /> 구글 드라이브 연결 및 로그인
-                  </>
-                )}
+                <LogIn size={16} /> 구글 드라이브 연결 및 로그인
               </button>
             )}
           </div>
@@ -630,7 +681,9 @@ export const BackupSettingTab = () => {
           ) : (
             <div className="cloud-login-prompt">
               <p>
-                💡 상단의 <strong>[구글 드라이브 연결 및 로그인]</strong> 버튼을 누르면 기본 웹 브라우저에서 안전하게 구글 로그인을 진행할 수 있습니다.
+                {processingAction === 'login'
+                  ? '🌐 웹 브라우저에서 구글 계정을 선택하고 [계속] 버튼을 눌러 인증을 완료해 주세요. 창을 닫았다면 우측 [취소] 버튼을 눌러 바로 다시 시도할 수 있습니다.'
+                  : '💡 상단의 [구글 드라이브 연결 및 로그인] 버튼을 누르면 기본 웹 브라우저에서 안전하게 구글 로그인을 진행할 수 있습니다.'}
               </p>
             </div>
           )}
