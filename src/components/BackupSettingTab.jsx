@@ -552,7 +552,7 @@ export const BackupSettingTab = () => {
                   </>
                 ) : (
                   <>
-                    <RotateCcw size={13} /> ↩ 직전 복원 실행 취소(롤백)
+                    <RotateCcw size={13} /> 직전 복원 실행 취소(롤백)
                   </>
                 )}
               </button>

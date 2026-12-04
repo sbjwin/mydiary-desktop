@@ -417,6 +417,8 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
   background-color: var(--bg-card);
   padding: 14px 20px;
   border-radius: 10px;
@@ -1385,13 +1387,15 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
 .editor-title-area {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .editor-title-area h2 {
   font-size: 17px;
   font-weight: 800;
   color: var(--text-main);
+  white-space: nowrap;
 }
 
 .target-student-badge {
@@ -1401,12 +1405,19 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
   color: var(--primary-dark);
   padding: 4px 10px;
   border-radius: 12px;
+  white-space: nowrap;
 }
 
 .btn-group {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.btn-group button {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .diary-form-body {
@@ -3682,6 +3693,10 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
   margin-bottom: 14px;
 }
 
+.student-growth-dashboard-grid > * {
+  min-width: 0;
+}
+
 .monthly-bar-chart {
   display: flex;
   align-items: flex-end;
@@ -3734,6 +3749,7 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-main);
+  white-space: nowrap;
 }
 
 .recent-diary-mini-list {
@@ -3761,6 +3777,7 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
 .recent-mini-top {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 11.5px;
   font-weight: 700;
   margin-bottom: 2px;
@@ -3768,10 +3785,14 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
 
 .recent-mini-date {
   color: var(--primary);
+  flex-shrink: 0;
 }
 
 .recent-mini-course {
   color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .recent-mini-content {
