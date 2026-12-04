@@ -345,6 +345,21 @@
   color: #fde68a;
 }
 
+[data-theme="dark"] .autosave-status-badge.saving {
+  background-color: #0c4a6e;
+  color: #bae6fd;
+}
+
+[data-theme="dark"] .autosave-status-badge.saved {
+  background-color: #064e3b;
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .cmd-palette-item.active .cmd-palette-item-title,
+[data-theme="dark"] .cmd-palette-item.active .cmd-palette-current-badge {
+  color: #bae6fd;
+}
+
 [data-theme="dark"] .mock-helper-title,
 [data-theme="dark"] .mock-helper-desc,
 [data-theme="dark"] .rollback-tag,

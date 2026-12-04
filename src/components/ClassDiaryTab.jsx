@@ -25,6 +25,7 @@ import { showToast, showConfirm, focusAppWindow } from '../utils/dialog';
 import { formatDisplayTime } from '../utils/dateUtils';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useResizablePane } from '../hooks/useResizablePane';
 
 const CONTENT_PHRASES = [
   '개념 이해 및 기본 문제 풀이 완료',
@@ -60,8 +61,32 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
   const hwpxMenuRef = useRef(null);
   const savedTimerRef = useRef(null);
   const focusTimerRef = useRef(null);
-  // 저장 버튼 최근 피드백 상태
+  const autoSaveTimerRef = useRef(null);
+  const isSavingRef = useRef(false);
+  // 저장 버튼 최근 피드백 및 자동 저장 상태
   const [isSavedRecently, setIsSavedRecently] = useState(false);
+  const [autoSaveStatus, setAutoSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved'
+  const [lastSavedAt, setLastSavedAt] = useState('');
+
+  const railPane = useResizablePane({
+    storageKey: 'mydiary_pane_diary_rail',
+    defaultWidth: 195,
+    minWidth: 150,
+    maxWidth: 280,
+  });
+  const listPane = useResizablePane({
+    storageKey: 'mydiary_pane_diary_list',
+    defaultWidth: 320,
+    minWidth: 240,
+    maxWidth: 460,
+  });
+
+  const clearAutoSaveTimer = () => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+  };
 
   const updateDirty = (dirty) => {
     setIsDirty(dirty);
@@ -103,6 +128,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
     return () => {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+      clearAutoSaveTimer();
     };
   }, []);
 
@@ -116,6 +142,10 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
     homework: '',
     notes: '',
   });
+  const formDataRef = useRef(formData);
+  formDataRef.current = formData;
+  const selectedRecordIdRef = useRef(selectedRecordId);
+  selectedRecordIdRef.current = selectedRecordId;
 
   const loadData = async (keepRecordId = null) => {
     const allStudents = await Database.getAllStudents();
@@ -181,6 +211,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
   }, [initialParams]);
 
   const populateForm = (rec) => {
+    clearAutoSaveTimer();
     const rawTime = rec.class_time || rec.time || rec.classTime || '10:00';
     const normalizedTime = formatDisplayTime(rawTime);
     setFormData({
@@ -192,6 +223,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
       homework: rec.homework || rec.assignment || '',
       notes: rec.notes || rec.special_notes || rec.memo || '',
     });
+    setAutoSaveStatus('idle');
     updateDirty(false);
   };
 
@@ -203,6 +235,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
   const handleSelectRecord = (rec) => {
     if (rec.id === selectedRecordId) return;
     confirmDiscardIfDirty(() => {
+      clearAutoSaveTimer();
       setSelectedRecordId(rec.id);
       setSelectedStudentId(rec.student_id || rec.studentId);
       populateForm(rec);
@@ -211,6 +244,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
 
   const handleNewDiary = () => {
     confirmDiscardIfDirty(() => {
+      clearAutoSaveTimer();
       setSelectedRecordId(null);
       setFormData({
         studentId: selectedStudentId || (students[0]?.id || ''),
@@ -221,58 +255,127 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
         homework: '',
         notes: '',
       });
+      setAutoSaveStatus('idle');
+      setLastSavedAt('');
       updateDirty(false);
     });
   };
 
-  const handleSave = async () => {
-    if (!formData.studentId) {
-      showToast('학생을 선택해 주세요.', 'warning');
+  const performSave = async ({ isAuto = false } = {}) => {
+    if (isSavingRef.current) return;
+
+    const latestForm = formDataRef.current;
+    const currentRecordId = selectedRecordIdRef.current;
+
+    if (!latestForm.studentId) {
+      if (!isAuto) {
+        showToast('학생을 선택해 주세요.', 'warning');
+      }
       return;
+    }
+
+    if (
+      isAuto &&
+      !currentRecordId &&
+      !(latestForm.content || '').trim() &&
+      !(latestForm.homework || '').trim() &&
+      !(latestForm.notes || '').trim()
+    ) {
+      return;
+    }
+
+    isSavingRef.current = true;
+    if (isAuto) {
+      setAutoSaveStatus('saving');
     }
 
     try {
       const recordPayload = {
-        student_id: formData.studentId,
-        class_date: formData.classDate,
-        class_time: formData.classTime,
-        course: formData.course,
-        content: formData.content,
-        homework: formData.homework,
-        notes: formData.notes,
+        student_id: latestForm.studentId,
+        class_date: latestForm.classDate,
+        class_time: latestForm.classTime,
+        course: latestForm.course,
+        content: latestForm.content,
+        homework: latestForm.homework,
+        notes: latestForm.notes,
       };
 
-      let targetId = selectedRecordId;
-      if (selectedRecordId) {
-        await Database.updateClassRecord(selectedRecordId, recordPayload);
-        showToast('수업 일지가 성공적으로 수정되었습니다.', 'success');
+      let targetId = currentRecordId;
+      if (currentRecordId) {
+        await Database.updateClassRecord(currentRecordId, recordPayload);
+        if (!isAuto) {
+          showToast('수업 일지가 성공적으로 수정되었습니다.', 'success');
+        }
       } else {
         const newRec = await Database.addClassRecord(recordPayload);
         targetId = newRec.id;
         setSelectedRecordId(newRec.id);
-        showToast('새 수업 일지가 성공적으로 등록되었습니다.', 'success');
+        if (!isAuto) {
+          showToast('새 수업 일지가 성공적으로 등록되었습니다.', 'success');
+        }
       }
 
-      setIsSavedRecently(true);
+      const savedTimeText = new Date().toTimeString().slice(0, 8);
+      setLastSavedAt(savedTimeText);
+      setAutoSaveStatus('saved');
       updateDirty(false);
-      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
-      savedTimerRef.current = setTimeout(() => setIsSavedRecently(false), 2000);
 
-      await loadData(targetId);
+      if (isAuto) {
+        // 자동 저장 시에는 입력 폼과 포커스를 건드리지 않고 좌측 목록만 조용히 동기화
+        const latestRecords = await Database.getAllRecords();
+        setRecords(latestRecords);
+      } else {
+        setIsSavedRecently(true);
+        if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+        savedTimerRef.current = setTimeout(() => setIsSavedRecently(false), 2000);
 
-      focusAppWindow();
-      if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
-      focusTimerRef.current = setTimeout(() => {
-        if (lastFocusedFieldRef.current && typeof lastFocusedFieldRef.current.focus === 'function') {
-          lastFocusedFieldRef.current.focus({ preventScroll: true });
-        } else if (contentTextareaRef.current) {
-          contentTextareaRef.current.focus({ preventScroll: true });
-        }
-      }, 50);
+        await loadData(targetId);
+
+        focusAppWindow();
+        if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = setTimeout(() => {
+          if (lastFocusedFieldRef.current && typeof lastFocusedFieldRef.current.focus === 'function') {
+            lastFocusedFieldRef.current.focus({ preventScroll: true });
+          } else if (contentTextareaRef.current) {
+            contentTextareaRef.current.focus({ preventScroll: true });
+          }
+        }, 50);
+      }
     } catch (err) {
-      showToast('저장 실패: ' + err.message, 'error');
+      if (isAuto) {
+        setAutoSaveStatus('idle');
+      } else {
+        showToast('저장 실패: ' + err.message, 'error');
+      }
+    } finally {
+      isSavingRef.current = false;
     }
   };
+
+  const handleSave = async () => {
+    clearAutoSaveTimer();
+    await performSave({ isAuto: false });
+  };
+
+  // 디바운스 자동 저장 (1.2초 유휴 시 커서 유지한 채 백그라운드 저장)
+  useEffect(() => {
+    if (!isDirty || !formData.studentId) return;
+    if (
+      !selectedRecordId &&
+      !(formData.content || '').trim() &&
+      !(formData.homework || '').trim() &&
+      !(formData.notes || '').trim()
+    ) {
+      return;
+    }
+
+    clearAutoSaveTimer();
+    autoSaveTimerRef.current = setTimeout(() => {
+      performSave({ isAuto: true });
+    }, 1200);
+
+    return () => clearAutoSaveTimer();
+  }, [formData, isDirty, selectedRecordId]);
 
   const handleDeleteClick = () => {
     if (!selectedRecordId) return;
@@ -284,6 +387,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
       cancelText: '취소',
       onConfirm: async () => {
         try {
+          clearAutoSaveTimer();
           await Database.deleteClassRecord(selectedRecordId);
           showToast('수업 일지가 삭제되었습니다.', 'info');
           setSelectedRecordId(null);
@@ -296,6 +400,8 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
             homework: '',
             notes: '',
           });
+          setAutoSaveStatus('idle');
+          setLastSavedAt('');
           updateDirty(false);
           await loadData();
         } catch (err) {
@@ -459,7 +565,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
   return (
     <div className="tab-container class-diary-tab">
       {/* 1열: 와이드 데스크톱 3단 학생 빠른 선택 레일 */}
-      <aside className="diary-student-rail">
+      <aside className="diary-student-rail" style={{ width: `${railPane.width}px` }}>
         <div className="rail-header">
           <Users size={14} className="text-primary" />
           <span>학생 빠른 선택</span>
@@ -471,8 +577,10 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
             onClick={() => {
               if (selectedStudentId === '') return;
               confirmDiscardIfDirty(() => {
+                clearAutoSaveTimer();
                 setSelectedStudentId('');
                 setSelectedRecordId(null);
+                setAutoSaveStatus('idle');
               });
             }}
           >
@@ -492,6 +600,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
                 onClick={() => {
                   if (selectedStudentId === s.id) return;
                   confirmDiscardIfDirty(() => {
+                    clearAutoSaveTimer();
                     setSelectedStudentId(s.id);
                     setFormData((prev) => ({
                       ...prev,
@@ -499,6 +608,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
                       course: s.course || s.subject || prev.course,
                     }));
                     setSelectedRecordId(null);
+                    setAutoSaveStatus('idle');
                     updateDirty(false);
                   });
                 }}
@@ -514,8 +624,17 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
         </div>
       </aside>
 
+      <div
+        className={`pane-resizer ${railPane.isResizing ? 'resizing' : ''}`}
+        role="separator"
+        aria-orientation="vertical"
+        title="드래그하여 너비 조절 (더블클릭: 기본 크기)"
+        onMouseDown={railPane.handleMouseDown}
+        onDoubleClick={railPane.handleDoubleClick}
+      />
+
       {/* 2열: 일지 타임라인 및 복합 검색 패널 */}
-      <div className="diary-list-sidebar">
+      <div className="diary-list-sidebar" style={{ width: `${listPane.width}px` }}>
         <div className="diary-sidebar-header">
           <div className="search-input-box">
             <Search size={14} className="text-muted" />
@@ -601,6 +720,15 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
         </div>
       </div>
 
+      <div
+        className={`pane-resizer ${listPane.isResizing ? 'resizing' : ''}`}
+        role="separator"
+        aria-orientation="vertical"
+        title="드래그하여 너비 조절 (더블클릭: 기본 크기)"
+        onMouseDown={listPane.handleMouseDown}
+        onDoubleClick={listPane.handleDoubleClick}
+      />
+
       {/* 3열: 정밀 수업 일지 에디터 패널 */}
       <div className="diary-editor-panel">
         <div className="editor-top-actions">
@@ -611,7 +739,15 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
                 {currentStudent.name} ({currentStudent.school_grade || currentStudent.grade || '일반'})
               </span>
             )}
-            {isDirty && <span className="unsaved-dirty-badge">● 작성 중 (미저장)</span>}
+            {autoSaveStatus === 'saving' ? (
+              <span className="autosave-status-badge saving">자동 저장 중...</span>
+            ) : isDirty ? (
+              <span className="unsaved-dirty-badge">● 작성 중 (자동 저장 대기)</span>
+            ) : autoSaveStatus === 'saved' && lastSavedAt ? (
+              <span className="autosave-status-badge saved">
+                <CheckCircle size={12} /> 자동 저장됨 {lastSavedAt}
+              </span>
+            ) : null}
           </div>
 
           <div className="btn-group">

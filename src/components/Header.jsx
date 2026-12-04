@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Calendar, BookOpen, Users, HardDrive, Laptop, HelpCircle, Palette, Check, User } from 'lucide-react';
+import { Calendar, BookOpen, Users, HardDrive, Laptop, HelpCircle, Palette, Check, User, Search } from 'lucide-react';
 import { THEME_PRESETS } from '../theme';
 import { getTeacherProfile, saveTeacherProfile } from '../services/HwpxExportService';
 import { showToast } from '../utils/dialog';
@@ -10,6 +10,7 @@ export const Header = ({
   activeTab,
   onSelectTab,
   onOpenHelp,
+  onOpenCommandPalette,
   currentTheme,
   onSelectTheme,
 }) => {
@@ -75,6 +76,20 @@ export const Header = ({
       </nav>
 
       <div className="header-actions">
+        {/* 빠른 이동 (Ctrl+K) 커맨드 팔레트 버튼 */}
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            className="header-cmd-btn"
+            onClick={onOpenCommandPalette}
+            title="빠른 검색 및 명령 팔레트 (단축키: Ctrl+K)"
+          >
+            <Search size={14} />
+            <span>빠른 이동</span>
+            <kbd>Ctrl+K</kbd>
+          </button>
+        )}
+
         {/* 퀵 테마 팔레트 선택기 */}
         <div className="header-theme-wrapper" ref={paletteRef}>
           <button

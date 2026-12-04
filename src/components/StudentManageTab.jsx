@@ -5,6 +5,7 @@ import { showToast, showConfirm } from '../utils/dialog';
 import { WEEKDAYS } from '../utils/dateUtils';
 import { getStudentPrimaryCourse } from '../utils/studentUtils';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useResizablePane } from '../hooks/useResizablePane';
 import {
   UserPlus,
   Search,
@@ -23,9 +24,15 @@ import {
   FileText,
 } from 'lucide-react';
 
-export const StudentManageTab = ({ onDirtyChange, onNavigateToDiary }) => {
+export const StudentManageTab = ({ initialStudentId = null, onDirtyChange, onNavigateToDiary }) => {
   const [ isDirty, setIsDirty ] = useState(false);
   const searchInputRef = useRef(null);
+  const studentListPane = useResizablePane({
+    storageKey: 'mydiary_pane_student_list',
+    defaultWidth: 320,
+    minWidth: 240,
+    maxWidth: 440,
+  });
   const updateDirty = (dirty) => {
     setIsDirty(dirty);
     if (onDirtyChange) onDirtyChange(dirty);
@@ -101,6 +108,20 @@ export const StudentManageTab = ({ onDirtyChange, onNavigateToDiary }) => {
   useEffect(() => {
     loadStudents();
   }, []);
+
+  // 커맨드 팔레트 등에서 특정 학생 선택 요청 시 즉시 이동
+  useEffect(() => {
+    if (!initialStudentId || students.length === 0) return;
+    const target = students.find((s) => s.id === initialStudentId);
+    if (!target) return;
+    setSelectedStudentId(target.id);
+    populateForm(target);
+    if (activeFilter === 'active' && target.status === 'paused') {
+      setActiveFilter('all');
+    } else if (activeFilter === 'paused' && target.status !== 'paused') {
+      setActiveFilter('all');
+    }
+  }, [initialStudentId, students]);
 
   // 선택된 학생의 누적 수업 및 성장 통계 상태
   const [studentStats, setStudentStats] = useState({
@@ -402,7 +423,7 @@ export const StudentManageTab = ({ onDirtyChange, onNavigateToDiary }) => {
   return (
     <div className="tab-container student-manage-tab">
       {/* 좌측 사이드바: 학생 필터 및 목록 */}
-      <div className="student-list-sidebar">
+      <div className="student-list-sidebar" style={{ width: `${studentListPane.width}px` }}>
         <div className="student-sidebar-top">
           <div className="filter-pill-group">
             <button
@@ -469,6 +490,15 @@ export const StudentManageTab = ({ onDirtyChange, onNavigateToDiary }) => {
           )}
         </div>
       </div>
+
+      <div
+        className={`pane-resizer ${studentListPane.isResizing ? 'resizing' : ''}`}
+        role="separator"
+        aria-orientation="vertical"
+        title="드래그하여 너비 조절 (더블클릭: 기본 크기)"
+        onMouseDown={studentListPane.handleMouseDown}
+        onDoubleClick={studentListPane.handleDoubleClick}
+      />
 
       {/* 우측: 학생 프로필 상세 및 관리 편집기 */}
       <div className="student-detail-panel">

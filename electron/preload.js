@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
+  platform: process.platform,
+  hasCustomTitleBar: process.platform === 'win32' || process.platform === 'darwin',
+  syncTitleBarTheme: (isDark) => ipcRenderer.invoke('sync-titlebar-theme', { isDark }),
   saveFile: (defaultFileName, base64Data, filterType) =>
     ipcRenderer.invoke('save-file-dialog', { defaultFileName, base64Data, filterType }),
   saveHwpxFile: (defaultFileName, base64Data) =>

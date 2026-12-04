@@ -134,6 +134,9 @@ export function applyTheme(themeId) {
   document.documentElement.setAttribute('data-theme', effectiveTheme);
   document.documentElement.setAttribute('data-theme-mode', validTheme);
   document.documentElement.style.colorScheme = effectiveTheme === 'dark' ? 'dark' : 'light';
+  if (typeof window !== 'undefined' && window.electronAPI?.syncTitleBarTheme) {
+    window.electronAPI.syncTitleBarTheme(effectiveTheme === 'dark');
+  }
   try {
     localStorage.setItem(THEME_STORAGE_KEY, validTheme);
   } catch (e) {

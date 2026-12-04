@@ -7,6 +7,7 @@ import { BackupSettingTab } from './components/BackupSettingTab';
 import { HelpModal } from './components/HelpModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { TabErrorBoundary } from './components/TabErrorBoundary';
+import { CommandPalette } from './components/CommandPalette';
 import { CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { Database, getTodayDateString } from './database/Database';
 import { getStoredTheme, applyTheme, subscribeSystemTheme } from './theme';
@@ -19,6 +20,8 @@ export function App() {
   const [helpInitialTab, setHelpInitialTab] = useState('guide');
   const [currentTheme, setCurrentTheme] = useState(() => getStoredTheme());
   const [isEditorDirty, setIsEditorDirty] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [selectedStudentManageId, setSelectedStudentManageId] = useState(null);
 
   // 전역 토스트 및 확인 모달 상태 (Electron 네이티브 팝업 포커스 단절 원천 방어)
   const [globalToast, setGlobalToast] = useState(null);
@@ -86,6 +89,17 @@ export function App() {
     applyTheme(currentTheme);
     return subscribeSystemTheme(currentTheme);
   }, [currentTheme]);
+
+  // 통합 타이틀바 플랫폼 클래스 동기화
+  useEffect(() => {
+    if (window.electronAPI?.hasCustomTitleBar) {
+      const platformClass = `platform-${window.electronAPI.platform || 'win32'}`;
+      document.body.classList.add('has-custom-titlebar', platformClass);
+      return () => {
+        document.body.classList.remove('has-custom-titlebar', platformClass);
+      };
+    }
+  }, []);
 
   const handleSelectTheme = (themeId) => {
     const applied = applyTheme(themeId);
@@ -160,7 +174,10 @@ export function App() {
 
       if (e.ctrlKey || e.metaKey) {
         const key = e.key.toLowerCase();
-        if (key === 's') {
+        if (key === 'k') {
+          e.preventDefault();
+          setCommandPaletteOpen((prev) => !prev);
+        } else if (key === 's') {
           e.preventDefault();
           window.dispatchEvent(new CustomEvent('mydiary:shortcut-save'));
         } else if (key === 'n') {
@@ -219,6 +236,7 @@ export function App() {
         activeTab={activeTab}
         onSelectTab={handleSafeSelectTab}
         onOpenHelp={() => handleOpenHelp('guide')}
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         currentTheme={currentTheme}
         onSelectTheme={handleSelectTheme}
       />
@@ -231,13 +249,37 @@ export function App() {
             <ClassDiaryTab initialParams={diaryParams} onDirtyChange={setIsEditorDirty} />
           )}
           {activeTab === 'students' && (
-            <StudentManageTab onDirtyChange={setIsEditorDirty} onNavigateToDiary={handleNavigateToDiary} />
+            <StudentManageTab
+              initialStudentId={selectedStudentManageId}
+              onDirtyChange={setIsEditorDirty}
+              onNavigateToDiary={handleNavigateToDiary}
+            />
           )}
           {activeTab === 'backup' && (
             <BackupSettingTab />
           )}
         </TabErrorBoundary>
       </main>
+
+      {/* Ctrl+K 빠른 명령 팔레트 */}
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        activeTab={activeTab}
+        currentTheme={currentTheme}
+        onSelectTab={handleSafeSelectTab}
+        onSelectTheme={handleSelectTheme}
+        onOpenHelp={() => handleOpenHelp('guide')}
+        onOpenStudentDiary={(studentId) => handleNavigateToDiary({ studentId })}
+        onOpenStudentManage={(studentId) => {
+          setSelectedStudentManageId(studentId);
+          handleSafeSelectTab('students');
+        }}
+        onNewDiary={() => {
+          handleSafeSelectTab('diary');
+          setTimeout(() => window.dispatchEvent(new CustomEvent('mydiary:shortcut-new')), 60);
+        }}
+      />
 
       {/* 종합 시각적 도움말 모달 */}
       <HelpModal

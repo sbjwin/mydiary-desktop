@@ -191,6 +191,19 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: 'MyDiary Desktop',
+    autoHideMenuBar: true,
+    ...(process.platform === 'win32'
+      ? {
+          titleBarStyle: 'hidden',
+          titleBarOverlay: {
+            color: '#ffffff',
+            symbolColor: '#0f172a',
+            height: 52,
+          },
+        }
+      : process.platform === 'darwin'
+      ? { titleBarStyle: 'hiddenInset' }
+      : {}),
     ...(iconPath ? { icon: iconPath } : {}),
     backgroundColor: '#0f172a',
     webPreferences: {
@@ -500,6 +513,22 @@ ipcMain.handle('focus-window', () => {
     mainWindow.webContents.focus();
   }
   return true;
+});
+
+// IPC: 통합 타이틀바 오버레이(Windows) 테마 색상 실시간 동기화
+ipcMain.handle('sync-titlebar-theme', (event, { isDark } = {}) => {
+  try {
+    if (mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.setTitleBarOverlay === 'function') {
+      mainWindow.setTitleBarOverlay({
+        color: isDark ? '#0f172a' : '#ffffff',
+        symbolColor: isDark ? '#f8fafc' : '#0f172a',
+        height: 52,
+      });
+    }
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
 });
 
 // ==========================================
