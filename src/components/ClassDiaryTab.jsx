@@ -13,6 +13,13 @@ import {
   Search,
   CheckCircle,
   Sparkles,
+  FileText,
+  Building2,
+  Mail,
+  Check,
+  Pin,
+  ClipboardList,
+  MessageSquare,
 } from 'lucide-react';
 import { showToast, showConfirm, focusAppWindow } from '../utils/dialog';
 import { formatDisplayTime } from '../utils/dateUtils';
@@ -616,18 +623,19 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
                 <div className="toolbar-dropdown-menu hwpx-preset-dropdown">
                   <div className="hwpx-preset-section-title">1. HWPX 문서 서식 프리셋</div>
                   {[
-                    { id: 'standard', label: '📄 표준형 (기본 관찰일지 표)' },
-                    { id: 'approval', label: '🏛️ 결재란 포함형 (담당·원장·학부모 서명)' },
-                    { id: 'narrative', label: '💌 학부모 상담용 (가정 연계 리포트)' },
-                  ].map((p) => (
+                    { id: 'standard', label: '표준형 (기본 관찰일지 표)', Icon: FileText },
+                    { id: 'approval', label: '결재란 포함형 (담당·원장·학부모 서명)', Icon: Building2 },
+                    { id: 'narrative', label: '학부모 상담용 (가정 연계 리포트)', Icon: Mail },
+                  ].map(({ id, label, Icon }) => (
                     <button
-                      key={p.id}
+                      key={id}
                       type="button"
-                      className={`toolbar-dropdown-item ${hwpxPreset === p.id ? 'selected-preset' : ''}`}
-                      onClick={() => setHwpxPreset(p.id)}
+                      className={`toolbar-dropdown-item ${hwpxPreset === id ? 'selected-preset' : ''}`}
+                      onClick={() => setHwpxPreset(id)}
                     >
-                      <span>{p.label}</span>
-                      {hwpxPreset === p.id && <strong>✓</strong>}
+                      <Icon size={14} />
+                      <span>{label}</span>
+                      {hwpxPreset === id && <Check size={14} className="preset-check-icon" />}
                     </button>
                   ))}
                   <div className="toolbar-dropdown-divider" />
@@ -666,7 +674,9 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
           <div className="prev-record-reference-card">
             <div className="prev-ref-info">
               <div className="prev-ref-badge-row">
-                <span className="prev-ref-tag">📌 직전 수업 참조</span>
+                <span className="prev-ref-tag">
+                  <Pin size={12} /> 직전 수업 참조
+                </span>
                 <span className="prev-ref-date">
                   {prevRecord.class_date || prevRecord.date} · {prevRecord.course || '과목 미지정'}
                 </span>
@@ -783,7 +793,9 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
 
           <div className="form-row-grid-2">
             <div className="form-group">
-              <label className="form-label">📝 과제 및 숙제 안내</label>
+              <label className="form-label">
+                <ClipboardList size={14} /> 과제 및 숙제 안내
+              </label>
               <textarea
                 className="form-textarea"
                 rows={4}
@@ -796,7 +808,9 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
 
             <div className="form-group">
               <div className="form-label-with-chips">
-                <label className="form-label">💡 수업 태도 및 특이사항 / 학부모 전달사항</label>
+                <label className="form-label">
+                  <MessageSquare size={14} /> 수업 태도 및 특이사항 / 학부모 전달사항
+                </label>
                 <div className="quick-phrase-chips">
                   {NOTES_PHRASES.slice(0, 2).map((ph) => (
                     <button

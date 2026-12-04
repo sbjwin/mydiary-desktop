@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, Calendar, Clock, User, BookOpen, Trash2, Edit3, ArrowRight, Tag, AlertTriangle } from 'lucide-react';
+import { X, Calendar, Clock, User, BookOpen, Trash2, Edit3, ArrowRight, Tag, AlertTriangle, Info } from 'lucide-react';
 import { formatPhoneInfo, getTodayDateString } from '../database/Database';
 import { getStudentPrimaryCourse } from '../utils/studentUtils';
 import { showToast, showConfirm } from '../utils/dialog';
@@ -306,15 +306,15 @@ export const ScheduleModal = ({
                   <div className="schedule-conflict-banner warning">
                     <AlertTriangle size={14} color="#d97706" />
                     <span>
-                      ⚠️ <strong>{conflictSchedule.studentName}</strong> 학생과 시간이 겹칩니다!
+                      <strong>{conflictSchedule.studentName}</strong> 학생과 시간이 겹칩니다!
                     </span>
                   </div>
                 )}
                 {sameStudentOnDate && !conflictSchedule && (
                   <div className="schedule-conflict-banner info">
-                    <AlertTriangle size={14} color="#3b82f6" />
+                    <Info size={14} color="#3b82f6" />
                     <span>
-                      ℹ️ <strong>{studentName}</strong> 학생의 수업이 같은 날({sameStudentOnDate.startTime || sameStudentOnDate.classTime})에 이미 등록되어 있습니다.
+                      <strong>{studentName}</strong> 학생의 수업이 같은 날({sameStudentOnDate.startTime || sameStudentOnDate.classTime})에 이미 등록되어 있습니다.
                     </span>
                   </div>
                 )}

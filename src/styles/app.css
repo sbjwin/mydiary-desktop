@@ -454,6 +454,12 @@
   font-size: 12.5px;
 }
 
+.week-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .week-stats strong {
   color: var(--primary, #0284c7);
   font-size: 14px;
@@ -462,6 +468,12 @@
 .view-hint {
   color: var(--text-muted, #64748b);
   font-size: 12px;
+}
+
+.view-hint > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 /* ==========================================================================
@@ -948,6 +960,9 @@
 }
 
 .notes-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text-main);
@@ -1553,6 +1568,9 @@
 }
 
 .section-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-size: 14px;
   font-weight: 800;
   color: var(--text-main);
@@ -1966,6 +1984,12 @@
   padding: 12px 16px;
   font-size: 13px;
   color: var(--text-muted);
+}
+
+.cloud-login-prompt p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .cloud-actions-grid {
@@ -2880,6 +2904,9 @@
 }
 
 .theme-popover-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 8px 8px;
   font-size: 12px;
   font-weight: 700;
@@ -2923,6 +2950,11 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   flex-shrink: 0;
   border: 2px solid #ffffff;
+}
+
+.theme-color-chip.is-system {
+  background: linear-gradient(135deg, #f8fafc 50%, #0f172a 50%);
+  border-color: var(--border-color);
 }
 
 .theme-item-text {
@@ -3431,6 +3463,9 @@
 }
 
 .prev-ref-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11px;
   font-weight: 800;
   color: var(--primary, #0284c7);
@@ -3549,7 +3584,10 @@
 .toolbar-dropdown-item.selected-preset {
   background-color: var(--primary-light, #e0f2fe);
   color: var(--primary-dark, #0369a1);
-  justify-content: space-between;
+}
+
+.toolbar-dropdown-item.selected-preset .preset-check-icon {
+  margin-left: auto;
 }
 
 .toolbar-dropdown-item.primary-action {
@@ -3723,6 +3761,9 @@
 }
 
 .rollback-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11px;
   font-weight: 700;
   color: #b45309;

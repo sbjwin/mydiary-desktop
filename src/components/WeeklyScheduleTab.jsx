@@ -18,6 +18,9 @@ import {
   RotateCcw,
   BookOpen,
   Settings2,
+  Info,
+  Coffee,
+  Pin,
 } from 'lucide-react';
 import { ScheduleModal } from './ScheduleModal';
 import { printWeeklyReport, exportWeeklyReportPdf, shareWeeklyReportHwpx, shareWeeklyReportDocx } from '../services/PrintService';
@@ -571,13 +574,19 @@ export const WeeklyScheduleTab = ({ onNavigateToDiary }) => {
       <div className="weekly-sub-bar">
         <div className="week-stats">
           {loading ? (
-            <span className="text-muted">⏳ 주간 일정을 불러오는 중...</span>
+            <span className="text-muted">
+              <Clock size={14} /> 주간 일정을 불러오는 중...
+            </span>
           ) : (
-            <span>📅 이번 주 등록 수업: <strong>{totalScheduleCount}건</strong></span>
+            <span>
+              <CalendarIcon size={14} /> 이번 주 등록 수업: <strong>{totalScheduleCount}건</strong>
+            </span>
           )}
         </div>
         <div className="view-hint">
-          <span>💡 카드를 <strong>드래그</strong>하여 시간/요일을 이동하거나, 카드 우측 <strong>📝 버튼(또는 더블클릭)</strong>으로 수업 일지를 즉시 작성하세요.</span>
+          <span>
+            <Info size={14} /> 카드를 <strong>드래그</strong>하여 시간/요일을 이동하거나, 카드 우측 <strong>일지 버튼(또는 더블클릭)</strong>으로 수업 일지를 즉시 작성하세요.
+          </span>
         </div>
       </div>
 
@@ -619,9 +628,8 @@ export const WeeklyScheduleTab = ({ onNavigateToDiary }) => {
                       <td className="time-slot-label lunch-label">{slot.label}</td>
                       <td colSpan={7} className="lunch-banner-cell">
                         <div className="lunch-banner-content">
-                          <span className="lunch-icon">🍱</span>
-                          <span className="lunch-title">12:00 ~ 13:00 즐거운 점심 시간</span>
-                          <span className="lunch-icon">☕</span>
+                          <Coffee size={15} className="lunch-icon" />
+                          <span className="lunch-title">12:00 ~ 13:00 점심 시간</span>
                         </div>
                       </td>
                     </tr>
@@ -818,7 +826,9 @@ export const WeeklyScheduleTab = ({ onNavigateToDiary }) => {
       {/* 3. 주간 메모 섹션 */}
       <div className="weekly-notes-card">
         <div className="notes-header">
-          <span className="notes-title">📌 주간 공지 및 주요 전달사항</span>
+          <span className="notes-title">
+            <Pin size={14} /> 주간 공지 및 주요 전달사항
+          </span>
           <button className="btn-primary sm" onClick={handleSaveNotes}>
             <Save size={14} /> 메모 저장
           </button>

@@ -19,6 +19,8 @@ import {
   X,
   BookOpen,
   TrendingUp,
+  BarChart3,
+  FileText,
 } from 'lucide-react';
 
 export const StudentManageTab = ({ onDirtyChange, onNavigateToDiary }) => {
@@ -564,7 +566,9 @@ export const StudentManageTab = ({ onDirtyChange, onNavigateToDiary }) => {
             <div className="student-growth-dashboard-grid">
               {/* 좌측: 최근 6개월 월별 수업 횟수 바 차트 */}
               <div className="form-section-card growth-chart-card">
-                <h3 className="section-title">📊 최근 6개월 월별 수업 추이</h3>
+                <h3 className="section-title">
+                  <BarChart3 size={15} /> 최근 6개월 월별 수업 추이
+                </h3>
                 <div className="monthly-bar-chart">
                   {(studentStats.monthlyTrend || []).map((m) => {
                     const heightPct = Math.max(10, Math.round((m.count / maxMonthlyCount) * 100));
@@ -586,7 +590,9 @@ export const StudentManageTab = ({ onDirtyChange, onNavigateToDiary }) => {
 
               {/* 우측: 최근 수업 일지 5건 바로보기 타임라인 */}
               <div className="form-section-card recent-records-card">
-                <h3 className="section-title">📝 최근 작성된 수업 일지 (클릭 시 이동)</h3>
+                <h3 className="section-title">
+                  <FileText size={15} /> 최근 작성된 수업 일지 (클릭 시 이동)
+                </h3>
                 {(!studentStats.recentRecords || studentStats.recentRecords.length === 0) ? (
                   <div className="empty-sub-notice">아직 작성된 수업 일지가 없습니다.</div>
                 ) : (

@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Calendar, BookOpen, Users, HardDrive, Laptop, HelpCircle, Palette, Check } from 'lucide-react';
+import { Calendar, BookOpen, Users, HardDrive, Laptop, HelpCircle, Palette, Check, User } from 'lucide-react';
 import { THEME_PRESETS } from '../theme';
 import { getTeacherProfile, saveTeacherProfile } from '../services/HwpxExportService';
 import { showToast } from '../utils/dialog';
@@ -75,7 +75,7 @@ export const Header = ({
       </nav>
 
       <div className="header-actions">
-        {/* 🎨 퀵 테마 팔레트 선택기 */}
+        {/* 퀵 테마 팔레트 선택기 */}
         <div className="header-theme-wrapper" ref={paletteRef}>
           <button
             className={`header-theme-btn ${isPaletteOpen ? 'active' : ''}`}
@@ -92,7 +92,8 @@ export const Header = ({
           {isPaletteOpen && (
             <div className="theme-popover-dropdown">
               <div className="theme-popover-header">
-                <span>🎨 화면 테마 선택</span>
+                <Palette size={14} />
+                <span>화면 테마 선택</span>
               </div>
               <div className="theme-popover-list">
                 {THEME_PRESETS.map((t) => {
@@ -107,8 +108,8 @@ export const Header = ({
                       }}
                     >
                       <span
-                        className="theme-color-chip"
-                        style={{ backgroundColor: t.primary }}
+                        className={`theme-color-chip ${t.isSystem ? 'is-system' : ''}`}
+                        style={t.isSystem ? undefined : { backgroundColor: t.primary }}
                       />
                       <div className="theme-item-text">
                         <span className="theme-item-name">{t.name}</span>
@@ -123,7 +124,7 @@ export const Header = ({
           )}
         </div>
 
-        {/* 📖 도움말 버튼 */}
+        {/* 도움말 버튼 */}
         <button
           className="header-help-btn"
           onClick={onOpenHelp}
@@ -150,7 +151,8 @@ export const Header = ({
           {isProfileOpen && (
             <form className="profile-popover-dropdown" onSubmit={handleSaveProfile}>
               <div className="theme-popover-header">
-                <span>👩‍🏫 교사 및 기관명 설정</span>
+                <User size={14} />
+                <span>교사 및 기관명 설정</span>
               </div>
               <div className="profile-popover-body">
                 <label className="form-label">선생님 성함 (HWPX 작성자)</label>

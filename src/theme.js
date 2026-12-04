@@ -76,6 +76,22 @@ export const THEME_PRESETS = [
     badgeColor: '#38bdf8',
     isDark: true,
   },
+  {
+    id: 'system',
+    name: '시스템 설정 따름',
+    subtitle: 'OS 라이트/다크 자동',
+    description: 'Windows/macOS 시스템 테마에 맞춰 자동으로 전환됩니다',
+    primary: '#0284c7',
+    primaryHover: '#0369a1',
+    primaryLight: '#e0f2fe',
+    primaryDark: '#075985',
+    secondary: '#0d9488',
+    previewBg: '#f8fafc',
+    previewHeader: '#ffffff',
+    badgeColor: '#0284c7',
+    isDark: false,
+    isSystem: true,
+  },
 ];
 
 const THEME_STORAGE_KEY = 'mydiary_theme_id';
@@ -96,17 +112,56 @@ export function getStoredTheme() {
 }
 
 /**
+ * 시스템 설정('system')일 때 OS 다크/라이트 모드에 맞춰 실제 적용 테마 ID를 반환합니다.
+ */
+export function resolveEffectiveTheme(themeId) {
+  if (themeId === 'system') {
+    const prefersDark =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return prefersDark ? 'dark' : 'ocean';
+  }
+  return THEME_PRESETS.some((t) => t.id === themeId) ? themeId : 'ocean';
+}
+
+/**
  * HTML root(documentElement)에 data-theme 속성을 설정하고 로컬 스토리지에 저장합니다.
  */
 export function applyTheme(themeId) {
   const validTheme = THEME_PRESETS.some((t) => t.id === themeId) ? themeId : 'ocean';
-  document.documentElement.setAttribute('data-theme', validTheme);
+  const effectiveTheme = resolveEffectiveTheme(validTheme);
+  document.documentElement.setAttribute('data-theme', effectiveTheme);
+  document.documentElement.setAttribute('data-theme-mode', validTheme);
+  document.documentElement.style.colorScheme = effectiveTheme === 'dark' ? 'dark' : 'light';
   try {
     localStorage.setItem(THEME_STORAGE_KEY, validTheme);
   } catch (e) {
     console.warn('Failed to save theme to localStorage:', e);
   }
   return validTheme;
+}
+
+/**
+ * OS 테마 변경 이벤트를 구독하여 'system' 모드 시 실시간으로 테마를 재적용합니다.
+ */
+export function subscribeSystemTheme(themeId, onChange) {
+  if (themeId !== 'system' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const handler = () => {
+    applyTheme('system');
+    if (typeof onChange === 'function') {
+      onChange(resolveEffectiveTheme('system'));
+    }
+  };
+  if (typeof mediaQuery.addEventListener === 'function') {
+    mediaQuery.addEventListener('change', handler);
+    return () => mediaQuery.removeEventListener('change', handler);
+  }
+  mediaQuery.addListener(handler);
+  return () => mediaQuery.removeListener(handler);
 }
 
 // 하위 호환용 레거시 theme 객체 보존

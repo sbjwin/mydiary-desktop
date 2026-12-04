@@ -3,6 +3,7 @@
 /* 1. 기본 테마 (오션 블루 - Classic Ocean Sky) */
 :root,
 [data-theme="ocean"] {
+  color-scheme: light;
   --primary: #0284c7;
   --primary-hover: #0369a1;
   --primary-light: #e0f2fe;
@@ -17,6 +18,7 @@
   --accent-amber-light: #fef3c7;
   --accent-red: #ef4444;
   --accent-red-light: #fee2e2;
+  --danger: #ef4444;
 
   --bg-main: #f8fafc;
   --bg-sidebar: #ffffff;
@@ -126,6 +128,7 @@
 
 /* 5. 미드나잇 다크 (Midnight Dark - 고대비 야간 다크모드) */
 [data-theme="dark"] {
+  color-scheme: dark;
   --primary: #38bdf8;
   --primary-hover: #7dd3fc;
   --primary-light: #0c4a6e;
@@ -140,6 +143,7 @@
   --accent-amber-light: #78350f;
   --accent-red: #f87171;
   --accent-red-light: #7f1d1d;
+  --danger: #f87171;
 
   --bg-main: #0b1120;
   --bg-sidebar: #0f172a;
@@ -414,4 +418,23 @@ button {
 
 input, textarea, button, select {
   font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+button:focus:not(:focus-visible),
+[tabindex]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

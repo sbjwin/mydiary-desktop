@@ -9,7 +9,7 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { TabErrorBoundary } from './components/TabErrorBoundary';
 import { CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { Database, getTodayDateString } from './database/Database';
-import { getStoredTheme, applyTheme } from './theme';
+import { getStoredTheme, applyTheme, subscribeSystemTheme } from './theme';
 import './styles/app.css';
 
 export function App() {
@@ -81,9 +81,10 @@ export function App() {
     };
   }, []);
 
-  // 앱 마운트 시 저장된 테마 적용
+  // 앱 마운트 시 저장된 테마 적용 및 OS 시스템 테마 변경 구독
   useEffect(() => {
     applyTheme(currentTheme);
+    return subscribeSystemTheme(currentTheme);
   }, [currentTheme]);
 
   const handleSelectTheme = (themeId) => {

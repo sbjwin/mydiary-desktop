@@ -470,7 +470,7 @@ export const BackupSettingTab = () => {
                 disabled={isBusy}
                 title="유효한 .env 키를 감지하여 패키지 리소스로 동기화하고 즉시 다시 로그인합니다."
               >
-                <RotateCcw size={14} /> 🚀 원클릭 자동 복구 & 재연결
+                <RotateCcw size={14} /> 원클릭 자동 복구 & 재연결
               </button>
               <button
                 type="button"
@@ -479,7 +479,7 @@ export const BackupSettingTab = () => {
                 disabled={isBusy}
                 title="터미널 없이 앱 프로세스를 완전히 자체 재기동합니다."
               >
-                <RefreshCw size={14} /> 🔄 앱 원클릭 재시작
+                <RefreshCw size={14} /> 앱 원클릭 재시작
               </button>
               <button
                 type="button"
@@ -488,7 +488,7 @@ export const BackupSettingTab = () => {
                 disabled={isBusy}
                 title="GCP 키 문제 해결 전까지 임시로 Mock 계정으로 즉시 전환하여 작업합니다."
               >
-                <Sparkles size={14} /> 🧪 Mock 모드로 전환
+                <Sparkles size={14} /> Mock 모드로 전환
               </button>
             </div>
           </div>
@@ -508,14 +508,16 @@ export const BackupSettingTab = () => {
                 className={`restore-mode-btn ${restoreMode === 'merge' ? 'active' : ''}`}
                 onClick={() => setRestoreMode('merge')}
               >
-                <span>✨ 스마트 병합 (Merge 권장)</span>
+                <Sparkles size={14} />
+                <span>스마트 병합 (Merge 권장)</span>
               </button>
               <button
                 type="button"
                 className={`restore-mode-btn ${restoreMode === 'replace' ? 'active' : ''}`}
                 onClick={() => setRestoreMode('replace')}
               >
-                <span>⚠️ 전체 덮어쓰기 (Replace)</span>
+                <AlertTriangle size={14} />
+                <span>전체 덮어쓰기 (Replace)</span>
               </button>
             </div>
             <p className="restore-policy-desc">
@@ -528,7 +530,9 @@ export const BackupSettingTab = () => {
           {rollbackSnapshot && (
             <div className="restore-rollback-action">
               <div className="rollback-meta">
-                <span className="rollback-tag">🛡️ 안전 롤백 스냅샷 보관 중</span>
+                <span className="rollback-tag">
+                  <ShieldCheck size={13} /> 안전 롤백 스냅샷 보관 중
+                </span>
                 <span className="rollback-time">
                   {rollbackSnapshot.snapshotCreatedAt ? rollbackSnapshot.snapshotCreatedAt.replace('T', ' ').slice(0, 19) : ''}
                 </span>
@@ -566,7 +570,7 @@ export const BackupSettingTab = () => {
                   <h3>구글 드라이브 클라우드 연동 (스마트폰 MyDiary 동기화)</h3>
                   {isMock && (
                     <span className="mock-badge" title="GCP 키 없이 가상 구글 드라이브(로컬 스토리지)로 동작 중입니다.">
-                      🛠️ Mock 개발 모드
+                      <Wrench size={12} /> Mock 개발 모드
                     </span>
                   )}
                 </div>
@@ -681,9 +685,12 @@ export const BackupSettingTab = () => {
           ) : (
             <div className="cloud-login-prompt">
               <p>
-                {processingAction === 'login'
-                  ? '🌐 웹 브라우저에서 구글 계정을 선택하고 [계속] 버튼을 눌러 인증을 완료해 주세요. 창을 닫았다면 우측 [취소] 버튼을 눌러 바로 다시 시도할 수 있습니다.'
-                  : '💡 상단의 [구글 드라이브 연결 및 로그인] 버튼을 누르면 기본 웹 브라우저에서 안전하게 구글 로그인을 진행할 수 있습니다.'}
+                <Info size={15} className="inline-icon text-primary" />
+                <span>
+                  {processingAction === 'login'
+                    ? '웹 브라우저에서 구글 계정을 선택하고 [계속] 버튼을 눌러 인증을 완료해 주세요. 창을 닫았다면 우측 [취소] 버튼을 눌러 바로 다시 시도할 수 있습니다.'
+                    : '상단의 [구글 드라이브 연결 및 로그인] 버튼을 누르면 기본 웹 브라우저에서 안전하게 구글 로그인을 진행할 수 있습니다.'}
+                </span>
               </p>
             </div>
           )}
@@ -712,7 +719,7 @@ export const BackupSettingTab = () => {
                   </>
                 ) : (
                   <>
-                    <Sparkles size={14} /> 🧪 테스트용 샘플 데이터 생성
+                    <Sparkles size={14} /> 테스트용 샘플 데이터 생성
                   </>
                 )}
               </button>
