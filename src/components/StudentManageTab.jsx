@@ -471,8 +471,17 @@ export const StudentManageTab = ({ initialStudentId = null, onDirtyChange, onNav
               return (
                 <div
                   key={st.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-current={isSelected ? 'true' : undefined}
                   className={`student-item-card ${isSelected ? 'active' : ''}`}
                   onClick={() => handleSelectStudent(st)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleSelectStudent(st);
+                    }
+                  }}
                 >
                   <div className="student-item-header">
                     <span className="student-name">{st.name}</span>
@@ -630,6 +639,8 @@ export const StudentManageTab = ({ initialStudentId = null, onDirtyChange, onNav
                     {studentStats.recentRecords.map((rec) => (
                       <div
                         key={rec.id}
+                        role="button"
+                        tabIndex={0}
                         className="recent-diary-mini-item"
                         onClick={() =>
                           onNavigateToDiary?.({
@@ -638,6 +649,16 @@ export const StudentManageTab = ({ initialStudentId = null, onDirtyChange, onNav
                             date: rec.class_date || rec.date,
                           })
                         }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onNavigateToDiary?.({
+                              studentId: selectedStudentId,
+                              diaryId: rec.id,
+                              date: rec.class_date || rec.date,
+                            });
+                          }
+                        }}
                         title="클릭하여 이 수업 일지 상세 편집 화면으로 이동"
                       >
                         <div className="recent-mini-top">
@@ -906,7 +927,13 @@ export const StudentManageTab = ({ initialStudentId = null, onDirtyChange, onNav
 
       {/* 휴회 처리 모달 */}
       {pauseModalOpen && (
-        <div className="modal-overlay" onClick={() => setPauseModalOpen(false)} role="dialog" aria-modal="true">
+        <div
+          className="modal-overlay"
+          onClick={() => setPauseModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="학생 휴회 처리"
+        >
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <h3>학생 휴회 처리</h3>
             <p className="modal-desc">
@@ -945,7 +972,13 @@ export const StudentManageTab = ({ initialStudentId = null, onDirtyChange, onNav
 
       {/* 재수강(새 차수) 모달 */}
       {resumeModalOpen && (
-        <div className="modal-overlay" onClick={() => setResumeModalOpen(false)} role="dialog" aria-modal="true">
+        <div
+          className="modal-overlay"
+          onClick={() => setResumeModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="학생 재수강 등록"
+        >
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <h3>재수강 (새 차수) 복귀 시작</h3>
             <p className="modal-desc">

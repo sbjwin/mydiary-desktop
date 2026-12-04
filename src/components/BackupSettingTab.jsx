@@ -444,7 +444,7 @@ export const BackupSettingTab = () => {
 
         {/* 상태/진행 안내 메시지 배너 */}
         {statusMessage && (
-          <div className={`sync-status-banner ${statusMessage.type}`}>
+          <div className={`sync-status-banner ${statusMessage.type}`} role="status" aria-live="polite">
             {statusMessage.type === 'success' && <CheckCircle size={18} className="text-success" />}
             {statusMessage.type === 'error' && <AlertTriangle size={18} className="text-danger" />}
             {statusMessage.type === 'info' && <Info size={18} className="text-primary" />}
@@ -505,6 +505,7 @@ export const BackupSettingTab = () => {
             <div className="restore-mode-toggle-group">
               <button
                 type="button"
+                aria-pressed={restoreMode === 'merge'}
                 className={`restore-mode-btn ${restoreMode === 'merge' ? 'active' : ''}`}
                 onClick={() => setRestoreMode('merge')}
               >
@@ -513,6 +514,7 @@ export const BackupSettingTab = () => {
               </button>
               <button
                 type="button"
+                aria-pressed={restoreMode === 'replace'}
                 className={`restore-mode-btn ${restoreMode === 'replace' ? 'active' : ''}`}
                 onClick={() => setRestoreMode('replace')}
               >

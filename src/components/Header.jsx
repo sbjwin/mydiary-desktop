@@ -58,13 +58,16 @@ export const Header = ({
         </div>
       </div>
 
-      <nav className="header-nav">
+      <nav className="header-nav" role="tablist" aria-label="주요 메뉴">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               className={`nav-tab-btn ${isActive ? 'active' : ''}`}
               onClick={() => onSelectTab(tab.id)}
             >
@@ -93,7 +96,10 @@ export const Header = ({
         {/* 퀵 테마 팔레트 선택기 */}
         <div className="header-theme-wrapper" ref={paletteRef}>
           <button
+            type="button"
             className={`header-theme-btn ${isPaletteOpen ? 'active' : ''}`}
+            aria-expanded={isPaletteOpen}
+            aria-haspopup="menu"
             onClick={() => {
               setIsProfileOpen(false);
               setIsPaletteOpen(!isPaletteOpen);
@@ -151,8 +157,11 @@ export const Header = ({
 
         <div className="user-profile-badge" ref={profileRef}>
           <Laptop size={14} />
-          <span
+          <button
+            type="button"
             className="user-profile-clickable"
+            aria-expanded={isProfileOpen}
+            aria-haspopup="dialog"
             onClick={() => {
               setIsPaletteOpen(false);
               setDraftTeacherName(teacherProfile.teacherName);
@@ -162,7 +171,7 @@ export const Header = ({
             title="클릭하여 교사명 및 교실/기관명 변경 (HWPX 문서 작성자 연동)"
           >
             {teacherProfile.teacherName} 선생님 ({teacherProfile.orgName}) ▾
-          </span>
+          </button>
           {isProfileOpen && (
             <form className="profile-popover-dropdown" onSubmit={handleSaveProfile}>
               <div className="theme-popover-header">

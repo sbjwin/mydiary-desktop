@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   X,
   HelpCircle,
@@ -222,6 +223,7 @@ export const HelpModal = ({ isOpen, onClose, initialTab = 'guide' }) => {
   const [activeMainTab, setActiveMainTab] = useState(initialTab); // 'guide' | 'faq' | 'about'
   const [activeGuideScreen, setActiveGuideScreen] = useState('weekly'); // 'weekly' | 'diary' | 'students' | 'backup'
   const [faqSearch, setFaqSearch] = useState('');
+  const modalRef = useRef(null);
 
   // initialTab 변경 시 동기화
   useEffect(() => {
@@ -229,6 +231,7 @@ export const HelpModal = ({ isOpen, onClose, initialTab = 'guide' }) => {
   }, [initialTab]);
 
   useEscapeKey(isOpen, onClose);
+  useFocusTrap(modalRef, isOpen);
 
   if (!isOpen) return null;
 
@@ -251,7 +254,14 @@ export const HelpModal = ({ isOpen, onClose, initialTab = 'guide' }) => {
 
   return (
     <div className="help-modal-overlay" onClick={onClose}>
-      <div className="help-modal-card" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={modalRef}
+        className="help-modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="help-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* 모달 헤더 */}
         <div className="help-modal-header">
           <div className="help-header-title-box">
@@ -260,7 +270,7 @@ export const HelpModal = ({ isOpen, onClose, initialTab = 'guide' }) => {
             </div>
             <div>
               <div className="help-title-row">
-                <h3 className="help-title">MyDiary Desktop 도움말 및 사용 가이드</h3>
+                <h3 id="help-modal-title" className="help-title">MyDiary Desktop 도움말 및 사용 가이드</h3>
                 <span className="help-version-tag">Desktop v0.6.2</span>
               </div>
               <p className="help-subtitle">
@@ -268,14 +278,17 @@ export const HelpModal = ({ isOpen, onClose, initialTab = 'guide' }) => {
               </p>
             </div>
           </div>
-          <button className="help-close-btn" onClick={onClose} title="닫기 (ESC)">
+          <button type="button" className="help-close-btn" onClick={onClose} title="닫기 (ESC)" aria-label="닫기">
             <X size={20} />
           </button>
         </div>
 
         {/* 3대 메인 탭 전환 바 */}
-        <div className="help-main-tabs">
+        <div className="help-main-tabs" role="tablist" aria-label="도움말 메뉴">
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'guide'}
             className={`help-main-tab-btn ${activeMainTab === 'guide' ? 'active' : ''}`}
             onClick={() => setActiveMainTab('guide')}
           >
@@ -283,6 +296,9 @@ export const HelpModal = ({ isOpen, onClose, initialTab = 'guide' }) => {
             <span>화면별 기능 가이드</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'faq'}
             className={`help-main-tab-btn ${activeMainTab === 'faq' ? 'active' : ''}`}
             onClick={() => setActiveMainTab('faq')}
           >
@@ -290,6 +306,9 @@ export const HelpModal = ({ isOpen, onClose, initialTab = 'guide' }) => {
             <span>자주 묻는 질문 (FAQ)</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === 'about'}
             className={`help-main-tab-btn ${activeMainTab === 'about' ? 'active' : ''}`}
             onClick={() => setActiveMainTab('about')}
           >

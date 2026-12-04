@@ -701,8 +701,17 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
               return (
                 <div
                   key={rec.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-current={isSelected ? 'true' : undefined}
                   className={`diary-item-card ${isSelected ? 'active' : ''}`}
                   onClick={() => handleSelectRecord(rec)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleSelectRecord(rec);
+                    }
+                  }}
                   title="클릭하여 이 수업 일지 수정 및 상세 보기"
                 >
                   <div className="diary-item-header">
@@ -752,7 +761,13 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
 
           <div className="btn-group">
             <div className="toolbar-dropdown-wrapper" ref={hwpxMenuRef}>
-              <button type="button" className="btn-secondary" onClick={() => setHwpxMenuOpen(!hwpxMenuOpen)}>
+              <button
+                type="button"
+                className="btn-secondary"
+                aria-expanded={hwpxMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setHwpxMenuOpen(!hwpxMenuOpen)}
+              >
                 <FileDown size={15} /> 한글(HWPX) 양식 저장 ▾
               </button>
               {hwpxMenuOpen && (

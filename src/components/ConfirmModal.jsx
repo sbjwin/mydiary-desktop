@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useRef } from 'react';
 import {
   AlertTriangle,
   Info,
@@ -7,6 +7,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { focusAppWindow } from '../utils/dialog';
 
 export const ConfirmModal = ({
@@ -20,12 +21,14 @@ export const ConfirmModal = ({
   onConfirm,
   onClose,
 }) => {
+  const modalRef = useRef(null);
   const handleCancel = useCallback(() => {
     if (onClose) onClose();
     focusAppWindow();
   }, [onClose]);
 
   useEscapeKey(isOpen, handleCancel);
+  useFocusTrap(modalRef, isOpen);
 
   // 모달이 닫힐 때 윈도우 포커스 복원 보장
   useEffect(() => {
@@ -58,21 +61,24 @@ export const ConfirmModal = ({
   return (
     <div className="confirm-modal-overlay" onClick={handleCancel}>
       <div
+        ref={modalRef}
         className={`confirm-modal-container type-${type}`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby="confirm-modal-title"
       >
         <div className="confirm-modal-header">
           <div className="confirm-title-group">
             {renderIcon()}
-            <h3 className="confirm-modal-title">{title}</h3>
+            <h3 id="confirm-modal-title" className="confirm-modal-title">{title}</h3>
           </div>
           <button
             type="button"
             className="confirm-modal-close"
             onClick={handleCancel}
             title="닫기"
+            aria-label="닫기"
           >
             <X size={18} />
           </button>

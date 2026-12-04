@@ -44,6 +44,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
   const dbModule = await import('../src/database/Database.js');
   const { Database, normalizeStudent } = dbModule;
   const { GoogleDriveService } = await import('../src/services/GoogleDriveService.js');
+  const { THEME_PRESETS, resolveEffectiveTheme } = await import('../src/theme.js');
 
   describe('1. 텍스트 및 XML 방어 이스케이프 (fileUtils)', () => {
     it('HWPX/DOCX XML 특수문자 5종(&, <, >, ", \')을 올바르게 이스케이프해야 한다', () => {
@@ -376,6 +377,29 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
       } finally {
         global.window.electronAPI = prevElectronAPI;
         global.fetch = prevFetch;
+      }
+    });
+  });
+
+  describe('5. 테마 프리셋 및 시스템 다크모드 해석 무결성 (theme)', () => {
+    it('THEME_PRESETS에 기본 5종과 system 프리셋 총 6종이 모두 포함되어야 한다', () => {
+      const ids = THEME_PRESETS.map((t) => t.id);
+      assert.deepStrictEqual(ids, ['ocean', 'sage', 'lavender', 'sunset', 'dark', 'system']);
+    });
+
+    it('resolveEffectiveTheme가 OS 다크모드 여부와 폴백 테마를 정확히 해석해야 한다', () => {
+      const prevMatchMedia = global.window.matchMedia;
+      try {
+        global.window.matchMedia = () => ({ matches: true });
+        assert.strictEqual(resolveEffectiveTheme('system'), 'dark');
+
+        global.window.matchMedia = () => ({ matches: false });
+        assert.strictEqual(resolveEffectiveTheme('system'), 'ocean');
+
+        assert.strictEqual(resolveEffectiveTheme('lavender'), 'lavender');
+        assert.strictEqual(resolveEffectiveTheme('unknown-theme'), 'ocean');
+      } finally {
+        global.window.matchMedia = prevMatchMedia;
       }
     });
   });

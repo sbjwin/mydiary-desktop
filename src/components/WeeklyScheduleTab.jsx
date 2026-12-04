@@ -432,8 +432,11 @@ export const WeeklyScheduleTab = ({ onNavigateToDiary }) => {
         </div>
 
         {/* 뷰 모드 탭 (주간 전체 표 vs 요일별 카드) */}
-        <div className="view-mode-toggle-group">
+        <div className="view-mode-toggle-group" role="tablist" aria-label="시간표 보기 방식">
           <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'table'}
             className={`view-mode-btn ${viewMode === 'table' ? 'active' : ''}`}
             onClick={() => setViewMode('table')}
             title="스마트폰 앱 및 PDF 서식의 주간 전체 시간표"
@@ -441,6 +444,9 @@ export const WeeklyScheduleTab = ({ onNavigateToDiary }) => {
             <LayoutGrid size={15} /> 주간 전체 표 (PDF 서식)
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'cards'}
             className={`view-mode-btn ${viewMode === 'cards' ? 'active' : ''}`}
             onClick={() => setViewMode('cards')}
             title="요일별 카드 뷰"
@@ -463,6 +469,8 @@ export const WeeklyScheduleTab = ({ onNavigateToDiary }) => {
           <div className="toolbar-dropdown-wrapper">
             <button
               type="button"
+              aria-expanded={openDropdown === 'manage'}
+              aria-haspopup="menu"
               className={`btn-secondary sm ${openDropdown === 'manage' ? 'active' : ''}`}
               onClick={() => setOpenDropdown(openDropdown === 'manage' ? null : 'manage')}
             >
@@ -512,6 +520,8 @@ export const WeeklyScheduleTab = ({ onNavigateToDiary }) => {
           <div className="toolbar-dropdown-wrapper">
             <button
               type="button"
+              aria-expanded={openDropdown === 'export'}
+              aria-haspopup="menu"
               className={`btn-secondary sm ${openDropdown === 'export' ? 'active' : ''}`}
               onClick={() => setOpenDropdown(openDropdown === 'export' ? null : 'export')}
             >

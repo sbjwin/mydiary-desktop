@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { X, Calendar, Clock, User, BookOpen, Trash2, Edit3, ArrowRight, Tag, AlertTriangle, Info } from 'lucide-react';
 import { formatPhoneInfo, getTodayDateString } from '../database/Database';
 import { getStudentPrimaryCourse } from '../utils/studentUtils';
 import { showToast, showConfirm } from '../utils/dialog';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 const QUICK_TAGS = ['이번주만', '휴일', '아픔', '(30분 수업)', '보강', '시간변경'];
 const DURATION_OPTIONS = [30, 40, 50, 60, 80, 90, 120];
@@ -28,6 +29,9 @@ export const ScheduleModal = ({
   const [paymentType, setPaymentType] = useState('지사입금');
   const [phoneInfo, setPhoneInfo] = useState('');
   const [address, setAddress] = useState('');
+  const modalRef = useRef(null);
+
+  useFocusTrap(modalRef, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -215,8 +219,15 @@ export const ScheduleModal = ({
   };
 
   return (
-    <div className="modal-backdrop schedule-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+    <div
+      className="modal-backdrop schedule-modal-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="schedule-modal-title"
+    >
       <div
+        ref={modalRef}
         className="modal-content schedule-modal"
         onClick={(e) => e.stopPropagation()}
       >
@@ -226,7 +237,9 @@ export const ScheduleModal = ({
               {isEditMode ? <Edit3 size={18} /> : <Calendar size={18} />}
             </div>
             <div>
-              <h3 className="modal-title">{isEditMode ? '수업 일정 변경 / 메모' : '새 주간 수업 등록'}</h3>
+              <h3 id="schedule-modal-title" className="modal-title">
+                {isEditMode ? '수업 일정 변경 / 메모' : '새 주간 수업 등록'}
+              </h3>
               <p className="modal-subtitle">
                 {isEditMode
                   ? '수업 날짜와 시간을 조정하거나 일지 작성으로 바로 이동할 수 있습니다.'
@@ -234,7 +247,13 @@ export const ScheduleModal = ({
               </p>
             </div>
           </div>
-          <button type="button" className="modal-close-btn" onClick={onClose} title="닫기 (ESC)">
+          <button
+            type="button"
+            className="modal-close-btn"
+            onClick={onClose}
+            title="닫기 (ESC)"
+            aria-label="닫기"
+          >
             <X size={18} />
           </button>
         </div>

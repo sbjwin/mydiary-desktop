@@ -15,6 +15,7 @@ import {
 import { Database } from '../database/Database';
 import { THEME_PRESETS } from '../theme';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 export const CommandPalette = ({
   isOpen,
@@ -32,9 +33,11 @@ export const CommandPalette = ({
   const [students, setStudents] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
+  const dialogRef = useRef(null);
   const itemRefs = useRef([]);
 
   useEscapeKey(isOpen, onClose);
+  useFocusTrap(dialogRef, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -233,6 +236,7 @@ export const CommandPalette = ({
   return (
     <div className="cmd-palette-overlay" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="cmd-palette-container"
         role="dialog"
         aria-modal="true"

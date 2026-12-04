@@ -309,7 +309,7 @@ export function App() {
 
       {/* 전역 인라인 토스트 알림 */}
       {globalToast && (
-        <div className={`diary-toast-notice ${globalToast.type || 'success'}`}>
+        <div className={`diary-toast-notice ${globalToast.type || 'success'}`} role="status" aria-live="polite">
           <span className="toast-icon">
             {globalToast.type === 'error' && <AlertCircle size={16} />}
             {globalToast.type === 'warning' && <AlertTriangle size={16} />}
