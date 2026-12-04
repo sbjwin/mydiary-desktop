@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Database, getTodayDateString, getMondayOfWeek, getDateFromMondayOffset } from '../database/Database';
 import { exportDiaryToHwpx, exportMultipleDiariesToHwpx } from '../services/HwpxExportService';
 import { printClassRecords } from '../services/PrintService';
+import { DiaryPrevRefCard } from './DiaryPrevRefCard';
 import {
   BookOpen,
   Users,
@@ -12,12 +13,10 @@ import {
   Printer,
   Search,
   CheckCircle,
-  Sparkles,
   FileText,
   Building2,
   Mail,
   Check,
-  Pin,
   ClipboardList,
   MessageSquare,
 } from 'lucide-react';
@@ -821,34 +820,7 @@ export const ClassDiaryTab = ({ initialParams, onDirtyChange }) => {
         </div>
 
         {/* 직전 수업 기록 참조 카드 */}
-        {prevRecord && (
-          <div className="prev-record-reference-card">
-            <div className="prev-ref-info">
-              <div className="prev-ref-badge-row">
-                <span className="prev-ref-tag">
-                  <Pin size={12} /> 직전 수업 참조
-                </span>
-                <span className="prev-ref-date">
-                  {prevRecord.class_date || prevRecord.date} · {prevRecord.course || '과목 미지정'}
-                </span>
-              </div>
-              <div className="prev-ref-texts">
-                <span><strong>진도:</strong> {prevRecord.content || '기록 없음'}</span>
-                {(prevRecord.homework || prevRecord.assignment) && (
-                  <span><strong>직전 과제:</strong> {prevRecord.homework || prevRecord.assignment}</span>
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              className="btn-secondary sm prev-apply-btn"
-              onClick={handleApplyPrevRecord}
-              title="직전 수업의 교재명과 과제를 오늘 일지 입력란에 즉시 반영합니다"
-            >
-              <Sparkles size={13} className="text-primary" /> 직전 교재/과제 불러오기
-            </button>
-          </div>
-        )}
+        <DiaryPrevRefCard prevRecord={prevRecord} onApply={handleApplyPrevRecord} />
 
         <div className="diary-form-body">
           {/* 기본 메타데이터 그리드 (학생, 날짜, 시간, 과목) */}

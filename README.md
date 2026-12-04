@@ -15,6 +15,7 @@
 - **기획 및 개발자**: 성백진 (Sung Baekjin) <sbjwin4271@gmail.com>
 - **지원 운영체제**: Windows 10/11, macOS, Linux (3대 OS 완벽 지원)
 - **핵심 기술 스택**: Electron, React 19, Vite, Lucide-React, Pretendard Variable(로컬 번들), JSZip (HWPX OWPML 파서), Google OAuth 2.0 PKCE Loopback
+- **개인정보처리방침**: [PRIVACY.md](./PRIVACY.md)
 
 ---
 

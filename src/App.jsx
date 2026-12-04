@@ -12,6 +12,7 @@ import { CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { Database, getTodayDateString } from './database/Database';
 import { getStoredTheme, applyTheme, subscribeSystemTheme } from './theme';
 import './styles/app.css';
+import './styles/modern-ui.css';
 
 export function App() {
   const [activeTab, setActiveTab] = useState('weekly'); // 'weekly' | 'diary' | 'students' | 'backup'
