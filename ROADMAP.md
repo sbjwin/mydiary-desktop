@@ -1,8 +1,8 @@
 # MyDiary Desktop 로드맵 (Roadmap)
 
-**Stage: v0.6.2 (Beta)** · next: v1.0.0 (Production Stable) · 잔여 공수 추정치: ~40–60 에이전트-시간 (Agent Wall-Clock Hours)
+**Stage: v0.7.0 (Beta)** · next: v1.0.0 (Production Stable) · 잔여 공수 추정치: ~40–60 에이전트-시간 (Agent Wall-Clock Hours)
 
-> **최종 갱신일:** 2026-10-19  
+> **최종 갱신일:** 2026-12-04  
 > **총괄 관리자:** 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)  
 > **기준 환경:** Electron 34, React 19, Vite 6, Node.js 20+
 
@@ -29,7 +29,7 @@ MyDiary Desktop은 스마트폰 앱(`mydiary`)의 검증된 일지 관리 철학
 |---|---:|---:|---|
 | **1. 데이터 무결성 & 스토리지** | **100%** | 0 h | [database-integrity.md](file:///d:/development/mydiary-desktop/docs/database-integrity.md) · 스마트 병합 및 롤백 스냅샷 완비 |
 | **2. Zero-Config Mock & 협업** | **100%** | 0 h | [COLLABORATION_AND_MOCK_GUIDE.md](file:///d:/development/mydiary-desktop/docs/COLLABORATION_AND_MOCK_GUIDE.md) · 모의 클라우드 스토리지 완성 |
-| **3. 와이드 데스크톱 UI/UX** | **98%** | 2–4 h | [ui-design.md](file:///d:/development/mydiary-desktop/docs/ui-design.md) · 시간표 D&D, 전역 단축키, 3단 워크스테이션, 성장 차트 완비 |
+| **3. 와이드 데스크톱 UI/UX** | **100%** | 0 h | [ui-design.md](file:///d:/development/mydiary-desktop/docs/ui-design.md) · 통합 타이틀바, `Ctrl+K` 팔레트, 자동 저장, 스플릿 리사이저, 시맨틱 토큰 & 접근성 완비 |
 | **4. 국가 표준 HWPX / 서식 엔진** | **100%** | 0 h | `HwpxExportService.js` · KS X 6101 OWPML 3종 양식 및 다건 일괄 저장 완비 |
 | **5. 3대 OS 바이너리 패키징** | **96%** | 2–4 h | [release-versioning.md](file:///d:/development/mydiary-desktop/docs/release-versioning.md) · Win/Mac/Linux CI 자동 매트릭스 패키징 검증 완비 |
 | **6. 에이전트 하네스 & 코드 감사** | **100%** | 0 h | [AGENTS.md](file:///d:/development/mydiary-desktop/AGENTS.md) · GitHub 4대 업적 연계 하네스 및 10대 무결성 감사 완비 |
@@ -56,5 +56,6 @@ MyDiary Desktop은 스마트폰 앱(`mydiary`)의 검증된 일지 관리 철학
 - **v0.5.0**: HWPX 표준 서식 엔진 안정화, GitHub 4대 업적 연계 Git 하네스 도입, 범용 도구 중립적 에이전트 거버넌스(Collaborative Harness) 확립.
 - **v0.5.1**: 클라우드 백업/복원 독립 로딩 분리 및 UI 안정화, 데스크톱 단일 인스턴스 락 및 창 상태 기억, Vite 번들 청크 최적화.
 - **v0.6.0 ~ v0.6.1**: 주간 시간표 드래그 앤 드롭 & 단축키, 3단 와이드 일지 워크스테이션 & 기간별 검색, 6개월 성장 차트, HWPX 3종 양식, 스마트 병합 복원 & 안전 롤백 스냅샷, OAuth 자동 복구 하네스 완비.
-- **v0.6.2 (현재)**: 다크모드·확인 모달 가독성 복구, KST 날짜 오류 수정, 학생/일지 미저장 보호 보강, 공통 훅 기반 팝오버·모달 닫기 통일, Dead CSS 정리 및 컴포넌트 SSOT·렌더링 성능 최적화.
+- **v0.6.2**: 다크모드·확인 모달 가독성 복구, KST 날짜 오류 수정, 학생/일지 미저장 보호 보강, 공통 훅 기반 팝오버·모달 닫기 통일, Dead CSS 정리 및 컴포넌트 SSOT·렌더링 성능 최적화.
+- **v0.7.0 (현재)**: Google OAuth 토큰 갱신 안정화(`401` 1회 자동 재시도·로그인 취소), UI 현대화 1~3단계 완료(로컬 `Pretendard Variable`, 시스템 다크모드, 이모지 제거·Lucide 단일화, 52px 통합 타이틀바, `Ctrl+K` 커맨드 팔레트, 일지 1.2초 자동 저장, 스플릿 패널 리사이즈, 시맨틱 토큰 & `@container` 반화면 대응, 모달 포커스 트랩 및 ARIA 완비).
 - **v1.0.0 (Next Target)**: 3대 OS 통합 배포 완료 및 공식 프로덕션 릴리즈.

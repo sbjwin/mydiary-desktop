@@ -54,7 +54,7 @@ export const Header = ({
         </div>
         <div className="brand-titles">
           <span className="brand-title">MyDiary</span>
-          <span className="brand-badge">Desktop v0.6.2</span>
+          <span className="brand-badge">Desktop v0.7.0</span>
         </div>
       </div>
 

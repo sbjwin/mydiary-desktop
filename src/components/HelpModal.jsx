@@ -90,9 +90,9 @@ const SCREENS_GUIDE_DATA = {
       },
       {
         num: '⑤',
-        title: '데스크톱 단축키 & 미저장 보호 (Ctrl+S)',
-        desc: '작성 중 [Ctrl+S]로 즉시 저장할 수 있으며, 일지 수정 중 저장하지 않고 다른 탭으로 이동하려고 하면 안전 확인 모달이 표시되어 데이터를 보호합니다.',
-        tip: 'Ctrl+S 단축키 및 데이터 유실 원천 차단',
+        title: '1.2초 디바운스 자동 저장 & 패널 너비 조절 (v0.7.0)',
+        desc: '일지 작성 후 1.2초 동안 입력을 멈추면 커서 위치가 튀지 않은 채 백그라운드에서 자동 저장되며, [Ctrl+S] 즉시 저장과 미저장 이동 보호도 함께 지원합니다. 또한 3단 패널 경계선을 마우스로 드래그해 너비를 자유롭게 조절(더블클릭 시 기본 크기 복원)할 수 있습니다.',
+        tip: '무마찰 자동 저장 및 맞춤형 3단 레이아웃 폭 기억',
       },
     ],
   },
@@ -214,7 +214,11 @@ const FAQS = [
   },
   {
     q: '인터넷 연결이 없는 오프라인 환경에서도 작동하나요?',
-    a: '네, MyDiary Desktop은 100% 오프라인 독립형(Offline-First) 데스크톱 프로그램입니다. 모든 데이터가 사용자의 컴퓨터 로컬 디스크에만 안전하게 보관되므로 인터넷 없이도 수업 일지 작성, 학생 관리, 시간표 조회, HWPX 문서 생성을 제약 없이 이용하실 수 있습니다.',
+    a: '네, MyDiary Desktop은 100% 오프라인 독립형(Offline-First) 데스크톱 프로그램입니다. Pretendard 가변 폰트까지 앱 내부에 내장되어 있으며 모든 데이터가 사용자의 컴퓨터 로컬 디스크에만 안전하게 보관되므로 인터넷 없이도 수업 일지 작성, 학생 관리, 시간표 조회, HWPX 문서 생성을 제약 없이 이용하실 수 있습니다.',
+  },
+  {
+    q: 'Ctrl+K 빠른 명령 팔레트와 구글 OAuth 자동 복구는 어떻게 동작하나요?',
+    a: '언제든 [Ctrl+K]를 누르거나 상단 헤더의 [빠른 이동] 버튼을 클릭하면 학생 검색(수업 일지·학생 정보 바로가기), 화면 이동, 새 일지 작성, 6종 테마 전환을 키보드만으로 즉시 실행할 수 있습니다. 또한 구글 드라이브 연동 시 일시적인 네트워크 오류가 발생해도 인증 세션이 바로 풀리지 않으며, 401 만료 응답 시 토큰을 자동 갱신해 1회 재시도하고 로그인 대기 중 즉시 취소할 수 있습니다.',
   },
 ];
 
@@ -271,7 +275,7 @@ export const HelpModal = ({ isOpen, onClose, initialTab = 'guide' }) => {
             <div>
               <div className="help-title-row">
                 <h3 id="help-modal-title" className="help-title">MyDiary Desktop 도움말 및 사용 가이드</h3>
-                <span className="help-version-tag">Desktop v0.6.2</span>
+                <span className="help-version-tag">Desktop v0.7.0</span>
               </div>
               <p className="help-subtitle">
                 선생님을 위한 스마트 수업 다이어리 핵심 기능과 화면별 사용법을 확인하세요.
@@ -472,7 +476,7 @@ export const HelpModal = ({ isOpen, onClose, initialTab = 'guide' }) => {
                 <h4 className="about-app-name">MyDiary Desktop</h4>
                 <p className="about-app-slogan">선생님을 위한 스마트 수업 다이어리 및 학생 성장 관리 시스템</p>
                 <div className="about-badges-row">
-                  <span className="about-badge">Desktop v0.6.2</span>
+                  <span className="about-badge">Desktop v0.7.0</span>
                   <span className="about-badge">Electron + React</span>
                   <span className="about-badge">HWPX 표준 지원</span>
                 </div>
