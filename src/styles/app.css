@@ -16,6 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 0 20px;
   z-index: 20;
   flex-shrink: 0;
@@ -81,13 +82,14 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
 }
 
 .brand-logo {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  border-radius: 9px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
 }
 
@@ -98,19 +100,21 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
 }
 
 .brand-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: -0.5px;
+  white-space: nowrap;
 }
 
 .brand-badge {
   font-size: 11px;
   font-weight: 700;
-  background-color: var(--primary-light);
-  color: var(--primary-dark);
+  background-color: var(--status-info-bg);
+  color: var(--status-info-text);
   padding: 2px 8px;
   border-radius: 12px;
+  white-space: nowrap;
 }
 
 /* 헤더 네비게이션 탭 바 */
@@ -127,14 +131,15 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 6px 12px;
   border-radius: 7px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-muted);
   background: transparent;
   border: none;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
@@ -161,6 +166,7 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
   display: flex;
   align-items: center;
   gap: 8px;
+  max-width: 190px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-muted);
@@ -3599,8 +3605,11 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
    Phase 3. 학생 성장 시각화 차트 & 교사 프로필 / HWPX 다중 서식 프리셋
    ========================================================================== */
 .user-profile-clickable {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
+  max-width: 155px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: none;
   background: transparent;
   padding: 0;
@@ -3984,8 +3993,25 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
 }
 
 /* ==========================================================================
-   반응형: 좁은 데스크톱 창(1180px 이하) 레이아웃 압축 방어
+   반응형: 좁은 데스크톱 창(1280px / 1180px 이하) 레이아웃 압축 방어
    ========================================================================== */
+@media (max-width: 1280px) {
+  .brand-badge {
+    display: none;
+  }
+
+  .header-cmd-btn span,
+  .header-help-btn span {
+    display: none;
+  }
+
+  .nav-tab-btn {
+    padding: 6px 10px;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+}
+
 @media (max-width: 1180px) {
   .diary-student-rail {
     max-width: 160px;
