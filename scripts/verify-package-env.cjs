@@ -10,12 +10,13 @@ const path = require('path');
 const dotenv = require('dotenv');
 
 const isCI = process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true';
+const requireRealEnv = process.env.REQUIRE_REAL_ENV === 'true';
 const envPath = path.resolve(__dirname, '../.env');
 
 console.log('🔍 [Pre-package Check] 패키징 배포 환경 변수(.env) 무결성 검증을 시작합니다...');
 
-// CI 환경(GitHub Actions)인 경우:
-if (isCI) {
+// 일반 PR/브랜치 CI 환경에서는 무키 검증 통과, 정식 릴리즈(REQUIRE_REAL_ENV=true)에서는 실제 키 필수
+if (isCI && !requireRealEnv) {
   console.log('ℹ️ [CI 환경 감지] GitHub Actions 자동 패키징 무결성 검증 모드로 정상 통과합니다.\n');
   process.exit(0);
 }

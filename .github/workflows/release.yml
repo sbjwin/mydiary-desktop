@@ -39,17 +39,18 @@ jobs:
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          REQUIRE_REAL_ENV: 'true'
         run: |
-          if [ -n "$GOOGLE_CLIENT_ID" ] && [ -n "$GOOGLE_CLIENT_SECRET" ]; then
-            echo "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" > .env
-            echo "GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> .env
-            echo "✅ GitHub Secrets에서 실제 Google OAuth 키를 .env에 안전하게 주입했습니다."
-          elif [ -f .env.example ]; then
-            cp .env.example .env
-            echo "⚠️ GitHub Secrets가 설정되지 않아 .env.example 템플릿으로 빌드합니다."
-          else
-            touch .env
+          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then
+            echo "❌ [릴리즈 차단] GitHub Repository Secrets에 Google OAuth 키가 누락되었습니다!"
+            [ -z "$GOOGLE_CLIENT_ID" ] && echo "  - 누락된 시크릿: GOOGLE_CLIENT_ID"
+            [ -z "$GOOGLE_CLIENT_SECRET" ] && echo "  - 누락된 시크릿: GOOGLE_CLIENT_SECRET"
+            echo "👉 GitHub 저장소 Settings > Secrets and variables > Actions > Repository secrets에 두 키를 모두 등록하세요."
+            exit 1
           fi
+          printf 'GOOGLE_CLIENT_ID=%s\nGOOGLE_CLIENT_SECRET=%s\n' "$GOOGLE_CLIENT_ID" "$GOOGLE_CLIENT_SECRET" > .env
+          echo "✅ GitHub Secrets에서 실제 Google OAuth 키를 .env에 안전하게 주입했습니다."
+          node scripts/verify-package-env.cjs
 
       - name: Vite 프로덕션 번들링 무결성 검증
         run: npm run build
@@ -67,6 +68,7 @@ jobs:
     env:
       # macOS 빌드 시 불필요한 키체인 인증서 검색 경고 방지
       CSC_IDENTITY_AUTO_DISCOVERY: false
+      REQUIRE_REAL_ENV: 'true'
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -95,16 +97,15 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
-          if [ -n "$GOOGLE_CLIENT_ID" ] && [ -n "$GOOGLE_CLIENT_SECRET" ]; then
-            echo "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" > .env
-            echo "GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> .env
-            echo "✅ GitHub Secrets에서 실제 Google OAuth 키를 .env에 안전하게 주입했습니다."
-          elif [ -f .env.example ]; then
-            cp .env.example .env
-            echo "⚠️ GitHub Secrets가 설정되지 않아 .env.example 템플릿으로 빌드합니다."
-          else
-            touch .env
+          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then
+            echo "❌ [릴리즈 차단] GitHub Repository Secrets에 Google OAuth 키가 누락되었습니다!"
+            [ -z "$GOOGLE_CLIENT_ID" ] && echo "  - 누락된 시크릿: GOOGLE_CLIENT_ID"
+            [ -z "$GOOGLE_CLIENT_SECRET" ] && echo "  - 누락된 시크릿: GOOGLE_CLIENT_SECRET"
+            echo "👉 GitHub 저장소 Settings > Secrets and variables > Actions > Repository secrets에 두 키를 모두 등록하세요."
+            exit 1
           fi
+          printf 'GOOGLE_CLIENT_ID=%s\nGOOGLE_CLIENT_SECRET=%s\n' "$GOOGLE_CLIENT_ID" "$GOOGLE_CLIENT_SECRET" > .env
+          echo "✅ GitHub Secrets에서 실제 Google OAuth 키를 .env에 안전하게 주입했습니다."
 
       - name: "[Windows] 패키징 (.exe, portable)"
         if: runner.os == 'Windows'
