@@ -1,4 +1,4 @@
-# MyDiary Desktop (v0.7.0)
+# MyDiary Desktop (v0.8.0)
 
 선생님들을 위한 스마트 수업 일지 및 학생 성장 기록 관리 크로스 플랫폼 데스크톱 애플리케이션입니다.  
 기존 스마트폰용 MyDiary 모바일 앱의 핵심 편의성과 데이터 호환성을 100% 계승하면서, 넓은 PC 모니터 화면에 특화된 와이드 시간표 매트릭스, 3단 마스터-디테일 에디터, 공문서 표준 한글(HWPX)/워드(DOCX) 내보내기, **스마트폰과 PC 간 구글 드라이브 원클릭 클라우드 데이터 동기화**, 그리고 **OS 자동 연동을 지원하는 6대 다중 테마 시스템**을 제공합니다.
@@ -11,7 +11,7 @@
 
 ## 📌 프로젝트 정보
 
-- **버전**: `v0.7.0`
+- **버전**: `v0.8.0`
 - **기획 및 개발자**: 성백진 (Sung Baekjin) <sbjwin4271@gmail.com>
 - **지원 운영체제**: Windows 10/11, macOS, Linux (3대 OS 완벽 지원)
 - **핵심 기술 스택**: Electron, React 19, TypeScript, Vite, Lucide-React, Pretendard Variable(로컬 번들), JSZip (HWPX OWPML 파서), Google OAuth 2.0 PKCE Loopback
@@ -102,6 +102,23 @@
 
 ---
 
+## v0.8.0 주요 신규 기능 및 기술 개선 사항
+
+### 1. 🔷 렌더러 코드 전체 TypeScript (`strict`, `erasableSyntaxOnly`) 전면 전환
+- **전 소스 파일 100% TypeScript 전환**:
+  - `src/` 하위 29개 소스 파일(`.ts`/`.tsx`)을 `strict: true` 및 `erasableSyntaxOnly: true` 기준으로 무결점 전환했습니다 (`any` 사용 0건).
+  - 모바일 앱 및 Google Drive(`mydiary_backup.json`)와 1:1 호환되는 도메인 스키마 SSOT(`src/types/domain.ts`)와 Electron Preload IPC 17종 강타입 계약(`src/types/electron.ts`), 전역 커스텀 이벤트 타입(`src/types/global.d.ts`)을 확립했습니다.
+
+### 2. 🧪 Node 24 네이티브 Type Stripping 테스트 및 품질 게이트 고도화
+- **`typecheck` 정적 검증 게이트 및 CI/CD Node 24 통일**:
+  - `npm run typecheck`(`tsc --noEmit`)를 필수 품질 게이트 및 GitHub Actions CI/Release 워크플로우에 편입하고 실행 환경을 Node 24로 통일했습니다.
+  - `scripts/test-integrity.cjs`가 외부 트랜스파일러 없이 Node 24 네이티브 Type Stripping으로 `.ts` 코어 모듈을 직접 검증하며, `scripts/run-code-audit.cjs`에 11번째 감사 항목(잔존 JS/JSX 차단)을 신설했습니다.
+
+### 3. 🛠️ Electron 메인 프로세스 안정화
+- `electron/main.js`에서 존재하지 않는 핸들러 맵을 참조하던 레거시 `save-hwpx-file` 죽은 코드를 제거하고, `repair-google-auth`의 하드코딩 로컬 경로를 `path.join(__dirname, '../.env')` 기반 상대 경로로 안전화했습니다.
+
+---
+
 ## v0.7.0 주요 신규 기능 및 기술 개선 사항
 
 ### 1. Google OAuth 토큰 갱신 안정화 및 로그인 UX 개선
@@ -123,7 +140,7 @@
 
 ---
 
-## 🌟 v0.7.0 주요 신규 기능 및 기술 개선 사항
+## 🌟 v0.6.2 주요 기능 이력
 
 ### 1. 🌙 다크 모드·확인 모달 가독성 복구 및 KST 타임존 정합성 확보
 - **미드나잇 다크 테마 & `ConfirmModal` 전면 정상화**:
@@ -145,7 +162,7 @@
 
 ---
 
-## 🌟 v0.7.0 주요 신규 기능 및 기술 개선 사항
+## 🌟 v0.6.1 이전 주요 기능 이력
 
 ### 1. 🎨 헤더 퀵 테마 팔레트 최적화 & 깔끔한 미니멀 네비게이션 UX
 - **직관적인 원클릭 퀵 테마 팔레트 집중**:
