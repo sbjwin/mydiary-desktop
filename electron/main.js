@@ -318,11 +318,6 @@ ipcMain.handle('save-file-dialog', async (event, { defaultFileName, base64Data, 
   }
 });
 
-// HWPX 전용 하위 호환
-ipcMain.handle('save-hwpx-file', async (event, { defaultFileName, base64Data }) => {
-  return await ipcMain.handlers['save-file-dialog'](event, { defaultFileName, base64Data, filterType: 'hwpx' });
-});
-
 // IPC: HTML 기반 직접 PDF 생성 및 파일 저장 (A4 1장 최적화)
 ipcMain.handle('export-pdf', async (event, { htmlContent, defaultFileName }) => {
   let printWin = null;
@@ -588,7 +583,7 @@ ipcMain.handle('app-restart', async () => {
 // IPC: 환경변수 자동 복구 및 동기화 (패키징된 앱 템플릿 키 복구)
 ipcMain.handle('repair-google-auth', async () => {
   try {
-    const devEnvPath = 'd:\\development\\mydiary-desktop\\.env';
+    const devEnvPath = path.join(__dirname, '../.env');
     const targetEnvPath = path.join(process.resourcesPath, '.env');
 
     if (fs.existsSync(devEnvPath)) {

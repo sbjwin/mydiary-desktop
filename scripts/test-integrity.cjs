@@ -38,13 +38,13 @@ if (typeof global.window === 'undefined') {
 
 describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', async () => {
   // 모듈 동적 로드 (ESM)
-  const fileUtils = await import('../src/utils/fileUtils.js');
-  const phoneUtils = await import('../src/utils/phoneUtils.js');
-  const dateUtils = await import('../src/utils/dateUtils.js');
-  const dbModule = await import('../src/database/Database.js');
+  const fileUtils = await import('../src/utils/fileUtils.ts');
+  const phoneUtils = await import('../src/utils/phoneUtils.ts');
+  const dateUtils = await import('../src/utils/dateUtils.ts');
+  const dbModule = await import('../src/database/Database.ts');
   const { Database, normalizeStudent } = dbModule;
-  const { GoogleDriveService } = await import('../src/services/GoogleDriveService.js');
-  const { THEME_PRESETS, resolveEffectiveTheme } = await import('../src/theme.js');
+  const { GoogleDriveService } = await import('../src/services/GoogleDriveService.ts');
+  const { THEME_PRESETS, resolveEffectiveTheme } = await import('../src/theme.ts');
 
   describe('1. 텍스트 및 XML 방어 이스케이프 (fileUtils)', () => {
     it('HWPX/DOCX XML 특수문자 5종(&, <, >, ", \')을 올바르게 이스케이프해야 한다', () => {

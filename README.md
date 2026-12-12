@@ -14,7 +14,7 @@
 - **버전**: `v0.7.0`
 - **기획 및 개발자**: 성백진 (Sung Baekjin) <sbjwin4271@gmail.com>
 - **지원 운영체제**: Windows 10/11, macOS, Linux (3대 OS 완벽 지원)
-- **핵심 기술 스택**: Electron, React 19, Vite, Lucide-React, Pretendard Variable(로컬 번들), JSZip (HWPX OWPML 파서), Google OAuth 2.0 PKCE Loopback
+- **핵심 기술 스택**: Electron, React 19, TypeScript, Vite, Lucide-React, Pretendard Variable(로컬 번들), JSZip (HWPX OWPML 파서), Google OAuth 2.0 PKCE Loopback
 - **개인정보처리방침**: [PRIVACY.md](./PRIVACY.md)
 
 ---
@@ -123,7 +123,7 @@
 
 ---
 
-## 🌟 v0.6.2 주요 신규 기능 및 기술 개선 사항
+## 🌟 v0.7.0 주요 신규 기능 및 기술 개선 사항
 
 ### 1. 🌙 다크 모드·확인 모달 가독성 복구 및 KST 타임존 정합성 확보
 - **미드나잇 다크 테마 & `ConfirmModal` 전면 정상화**:

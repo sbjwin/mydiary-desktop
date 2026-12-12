@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "dev:electron": "concurrently -k \"vite\" \"wait-on tcp:5173 && electron .\"",
+    "typecheck": "tsc --noEmit",
     "test": "node --no-warnings scripts/test-integrity.cjs",
     "build": "vite build",
     "preview": "vite preview",
@@ -38,6 +39,7 @@
     "electron": "^34.2.0",
     "electron-builder": "^25.1.8",
     "jsdom": "^30.1.1",
+    "typescript": "5.8",
     "vite": "^6.2.0",
     "wait-on": "^8.0.2"
   },

@@ -4,7 +4,7 @@
 
 > **최종 갱신일:** 2026-12-04  
 > **총괄 관리자:** 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)  
-> **기준 환경:** Electron 34, React 19, Vite 6, Node.js 20+
+> **기준 환경:** Electron 34, React 19, TypeScript 5.8+, Vite 6, Node.js 24+
 
 MyDiary Desktop은 스마트폰 앱(`mydiary`)의 검증된 일지 관리 철학을 데스크톱 와이드 화면과 국가 표준 한글 문서(HWPX) 환경으로 완벽하게 확장하는 크로스플랫폼 프로젝트입니다.
 
@@ -30,7 +30,7 @@ MyDiary Desktop은 스마트폰 앱(`mydiary`)의 검증된 일지 관리 철학
 | **1. 데이터 무결성 & 스토리지** | **100%** | 0 h | [database-integrity.md](file:///d:/development/mydiary-desktop/docs/database-integrity.md) · 스마트 병합 및 롤백 스냅샷 완비 |
 | **2. Zero-Config Mock & 협업** | **100%** | 0 h | [COLLABORATION_AND_MOCK_GUIDE.md](file:///d:/development/mydiary-desktop/docs/COLLABORATION_AND_MOCK_GUIDE.md) · 모의 클라우드 스토리지 완성 |
 | **3. 와이드 데스크톱 UI/UX** | **100%** | 0 h | [ui-design.md](file:///d:/development/mydiary-desktop/docs/ui-design.md) · 통합 타이틀바, `Ctrl+K` 팔레트, 자동 저장, 스플릿 리사이저, 시맨틱 토큰 & 접근성 완비 |
-| **4. 국가 표준 HWPX / 서식 엔진** | **100%** | 0 h | `HwpxExportService.js` · KS X 6101 OWPML 3종 양식 및 다건 일괄 저장 완비 |
+| **4. 국가 표준 HWPX / 서식 엔진** | **100%** | 0 h | `HwpxExportService.ts` · KS X 6101 OWPML 3종 양식 및 다건 일괄 저장 완비 |
 | **5. 3대 OS 바이너리 패키징** | **96%** | 2–4 h | [release-versioning.md](file:///d:/development/mydiary-desktop/docs/release-versioning.md) · Win/Mac/Linux CI 자동 매트릭스 패키징 검증 완비 |
 | **6. 에이전트 하네스 & 코드 감사** | **100%** | 0 h | [AGENTS.md](file:///d:/development/mydiary-desktop/AGENTS.md) · GitHub 4대 업적 연계 하네스 및 10대 무결성 감사 완비 |
 

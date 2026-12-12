@@ -33,7 +33,7 @@ function logFail(msg) {
 }
 
 // 재귀 파일 탐색 헬퍼
-function getAllFiles(dir, exts = ['.js', '.jsx']) {
+function getAllFiles(dir, exts = ['.ts', '.tsx', '.js', '.jsx']) {
   let results = [];
   const list = fs.readdirSync(dir);
   for (const file of list) {
@@ -54,8 +54,8 @@ const allSrcFiles = getAllFiles(srcDir);
 logHeader('1. 네이티브 다이얼로그 전수 차단 검사 (Zero Native Dialogs)');
 let nativeDialogIssues = 0;
 for (const file of allSrcFiles) {
-  // dialog.js 자체는 래퍼이므로 제외
-  if (file.endsWith('dialog.js')) continue;
+  // dialog.ts 자체는 래퍼이므로 제외
+  if (file.endsWith('dialog.ts') || file.endsWith('dialog.js')) continue;
 
   const content = fs.readFileSync(file, 'utf8');
   const relPath = path.relative(rootDir, file);
@@ -65,7 +65,7 @@ for (const file of allSrcFiles) {
   const promptMatch = content.match(/(?<![a-zA-Z0-9_.])prompt\s*\(/g);
 
   if (alertMatch || confirmMatch || promptMatch) {
-    logFail(`${relPath} 파일에서 네이티브 alert/confirm/prompt 호출 감지됨 (전역 dialog.js 사용 필수)`);
+    logFail(`${relPath} 파일에서 네이티브 alert/confirm/prompt 호출 감지됨 (전역 dialog.ts 사용 필수)`);
     nativeDialogIssues++;
   }
 }
@@ -76,10 +76,10 @@ if (nativeDialogIssues === 0) {
 // 2. 단일 진실 공급원(SSOT) 공통 유틸리티 모듈 검사
 logHeader('2. 단일 진실 공급원(SSOT) 유틸리티 구조 검사');
 const requiredUtils = [
-  { file: 'src/utils/dateUtils.js', exports: ['getMondayOfWeek', 'getTodayDateString', 'formatDisplayTime'] },
-  { file: 'src/utils/phoneUtils.js', exports: ['formatPhoneInfo'] },
-  { file: 'src/utils/fileUtils.js', exports: ['saveOrDownloadFile', 'escapeXml', 'escapeHtml'] },
-  { file: 'src/utils/dialog.js', exports: ['showToast', 'showConfirm', 'focusAppWindow'] },
+  { file: 'src/utils/dateUtils.ts', exports: ['getMondayOfWeek', 'getTodayDateString', 'formatDisplayTime'] },
+  { file: 'src/utils/phoneUtils.ts', exports: ['formatPhoneInfo'] },
+  { file: 'src/utils/fileUtils.ts', exports: ['saveOrDownloadFile', 'escapeXml', 'escapeHtml'] },
+  { file: 'src/utils/dialog.ts', exports: ['showToast', 'showConfirm', 'focusAppWindow'] },
 ];
 
 for (const util of requiredUtils) {
@@ -99,13 +99,13 @@ for (const util of requiredUtils) {
 
 // 3. 서비스 계층 중복 구현 검사 (Hwpx/Docx에서 formatPhoneInfo 자체 정의 방지)
 logHeader('3. 서비스 계층 중복 로직 방어 검사');
-const hwpxPath = path.join(srcDir, 'services', 'HwpxExportService.js');
+const hwpxPath = path.join(srcDir, 'services', 'HwpxExportService.ts');
 if (fs.existsSync(hwpxPath)) {
   const hwpxCode = fs.readFileSync(hwpxPath, 'utf8');
   if (hwpxCode.includes('phoneInfo.split(')) {
-    logFail('HwpxExportService.js에 formatPhoneInfo 자체 로직이 재도입됨 (phoneUtils.js import 사용 필수)');
+    logFail('HwpxExportService.ts에 formatPhoneInfo 자체 로직이 재도입됨 (phoneUtils.ts import 사용 필수)');
   } else {
-    logPass('HwpxExportService.js 공통 phoneUtils 활용 준수');
+    logPass('HwpxExportService.ts 공통 phoneUtils 활용 준수');
   }
 }
 
@@ -117,10 +117,10 @@ console.log(`  ℹ️ 기준 버전 (package.json): v${currentVersion}`);
 
 const filesToCheckVersion = [
   { file: 'README.md', regex: new RegExp(`v${currentVersion}`) },
-  { file: 'src/components/Header.jsx', regex: new RegExp(`v${currentVersion}`) },
-  { file: 'src/components/HelpModal.jsx', regex: new RegExp(`v${currentVersion}`) },
-  { file: 'src/components/BackupSettingTab.jsx', regex: new RegExp(`v${currentVersion}`) },
-  { file: 'src/services/GoogleDriveService.js', regex: new RegExp(`version:\\s*['"]${currentVersion}['"]`) },
+  { file: 'src/components/Header.tsx', regex: new RegExp(`v${currentVersion}`) },
+  { file: 'src/components/HelpModal.tsx', regex: new RegExp(`v${currentVersion}`) },
+  { file: 'src/components/BackupSettingTab.tsx', regex: new RegExp(`v${currentVersion}`) },
+  { file: 'src/services/GoogleDriveService.ts', regex: new RegExp(`version:\\s*['"]${currentVersion}['"]`) },
 ];
 
 for (const check of filesToCheckVersion) {
@@ -162,8 +162,8 @@ if (!scripts['package:win'] || !scripts['package:win'].includes('electron-builde
 // 7. Zero-Config Mock 폴백 및 키 안전성 검사 (Mock Fallback Integrity)
 logHeader('7. Zero-Config Mock 폴백 및 키 안전성 검사');
 const mainJsPath = path.join(rootDir, 'electron', 'main.js');
-const driveServicePath = path.join(srcDir, 'services', 'GoogleDriveService.js');
-const backupTabPath = path.join(srcDir, 'components', 'BackupSettingTab.jsx');
+const driveServicePath = path.join(srcDir, 'services', 'GoogleDriveService.ts');
+const backupTabPath = path.join(srcDir, 'components', 'BackupSettingTab.tsx');
 
 if (fs.existsSync(mainJsPath)) {
   const mainJsCode = fs.readFileSync(mainJsPath, 'utf8');
@@ -177,18 +177,18 @@ if (fs.existsSync(mainJsPath)) {
 if (fs.existsSync(driveServicePath)) {
   const driveServiceCode = fs.readFileSync(driveServicePath, 'utf8');
   if (driveServiceCode.includes('isMockMode') && driveServiceCode.includes('seedMockData') && driveServiceCode.includes('@mydiary:mock_cloud_storage')) {
-    logPass('GoogleDriveService.js 가상 스토리지 및 Seeder 하네스 정상 보존됨');
+    logPass('GoogleDriveService.ts 가상 스토리지 및 Seeder 하네스 정상 보존됨');
   } else {
-    logFail('GoogleDriveService.js에서 Mock 모드 또는 Seeder 로직이 누락됨');
+    logFail('GoogleDriveService.ts에서 Mock 모드 또는 Seeder 로직이 누락됨');
   }
 }
 
 if (fs.existsSync(backupTabPath)) {
   const backupTabCode = fs.readFileSync(backupTabPath, 'utf8');
   if (backupTabCode.includes('handleSeedMockData') && backupTabCode.includes('isMock')) {
-    logPass('BackupSettingTab.jsx Mock 배지 및 샘플 데이터 Seeder UI 연동 보존됨');
+    logPass('BackupSettingTab.tsx Mock 배지 및 샘플 데이터 Seeder UI 연동 보존됨');
   } else {
-    logFail('BackupSettingTab.jsx에서 Mock 배지 또는 Seeder 버튼 연동이 누락됨');
+    logFail('BackupSettingTab.tsx에서 Mock 배지 또는 Seeder 버튼 연동이 누락됨');
   }
 }
 
@@ -227,7 +227,7 @@ const coreDirs = [path.join(srcDir, 'services'), path.join(srcDir, 'database')];
 let layeringViolations = 0;
 for (const dir of coreDirs) {
   if (!fs.existsSync(dir)) continue;
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js'));
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') || f.endsWith('.js'));
   for (const file of files) {
     const fullPath = path.join(dir, file);
     const code = fs.readFileSync(fullPath, 'utf8');
@@ -240,6 +240,17 @@ for (const dir of coreDirs) {
 }
 if (layeringViolations === 0) {
   logPass('모든 코어 비즈니스 로직(services, database)에서 UI 컴포넌트 역참조 없음 (계층 분리 완벽 준수)');
+}
+
+// 11. TypeScript 전환 무결성 검사 (src/ 내 잔존 .js/.jsx 파일 차단)
+logHeader('11. TypeScript 전환 무결성 검사 (src/ 내 잔존 JS/JSX 없음)');
+const remainingJsFiles = getAllFiles(srcDir, ['.js', '.jsx']);
+if (remainingJsFiles.length > 0) {
+  for (const file of remainingJsFiles) {
+    logFail(`TypeScript 미전환 잔존 파일 감지: ${path.relative(rootDir, file)}`);
+  }
+} else {
+  logPass('src/ 내 모든 소스 파일이 TypeScript(.ts/.tsx)로 전환됨');
 }
 
 // 종합 결론
