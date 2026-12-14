@@ -23,10 +23,11 @@
 - 해당 버전에 신규 추가되거나 개선된 핵심 기능 섹션 상세 기술
 - 변경된 기술 스택, 실행/패키징 명령어, 개발자 정보 최신화
 
-### ③ `HelpModal.tsx` 도움말 및 정보 동기화
+### ③ `HelpModal.tsx` 도움말·가이드 스냅샷 4종 동기화
 - `about` 탭의 버전 뱃지 업데이트 (`<span className="about-badge">Desktop vx.y.z</span>`)
 - 신규 기능이 추가된 화면의 경우 `screensGuideData` 가이드 설명 및 팁 항목 보강
 - 자주 묻는 질문(FAQ)에 신규 기능 관련 Q&A 최신화
+- **`npm run capture:guides` 실행**으로 `public/guide/guide_{weekly,diary,students,backup}.png` 4종 스냅샷을 최신 버전 뱃지·UI 상태로 반드시 재생성하고 시각 검수 (`README.md` 및 `HelpModal` 화면 가이드 동시 반영)
 
 ### ④ 빌드 무결성 검증 (`npm run build`)
 - 동기화 완료 후 즉시 프로덕션 빌드를 실행하여 번들링 오류 및 문법 결함이 없음을 검증.
