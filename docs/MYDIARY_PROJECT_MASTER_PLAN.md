@@ -1,10 +1,10 @@
 # 📘 MyDiary Desktop 마스터 계획서 (Rev 2.1 - Production Completeness Edition)
 
-> **문서 개정판 (Doc Revision)**: Rev 2.1 (Full Production Completeness)  
-> **현재 프로젝트 앱 버전**: v0.5.1 (기준: package.json)  
-> **수립 및 최종 보강 일자**: 2026-10-19  
+> **문서 개정판 (Doc Revision)**: Rev 2.2 (v0.9.0 Tauri v2 Runtime Edition)  
+> **현재 프로젝트 앱 버전**: v0.9.0 (기준: package.json / src-tauri/Cargo.toml)  
+> **수립 및 최종 보강 일자**: 2026-12-14  
 > **개발자**: 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)  
-> **적용 표준**: 범용 7대 소프트웨어 엔지니어링 원칙 + 데스크톱 실무 운영 6대 핵심 스펙
+> **적용 표준**: 범용 7대 소프트웨어 엔지니어링 원칙 + Tauri v2 데스크톱 실무 운영 핵심 스펙
 
 ---
 
@@ -12,8 +12,8 @@
 
 | 영역 | 표준 엔지니어링 원칙 | MyDiary Desktop 실무 적용 설계 | 핵심 산출물 및 관리 대상 |
 | :--- | :--- | :--- | :--- |
-| **1. 런타임 수명주기** | 문제 정의 & 단일 인스턴스 보장 | 중복 실행 방지(`requestSingleInstanceLock`), 창 크기/위치 복원 | `electron/main.js`, `window-state.json` |
-| **2. 프로세스 격리** | 신뢰 경계(Trust Boundary) 및 보안 | Preload 화이트리스트 IPC, 외부 링크 시스템 브라우저 위임 | `electron/preload.js`, CSP 메타 태그 |
+| **1. 런타임 수명주기** | 문제 정의 & 단일 인스턴스 보장 | 중복 실행 방지(`tauri-plugin-single-instance`), 창 크기/위치 복원 | `src-tauri/src/lib.rs`, `tauri-plugin-window-state` |
+| **2. 프로세스 격리** | 신뢰 경계(Trust Boundary) 및 보안 | Capabilities 최소 권한(`fs:`/`http:`/`opener:` 미노출), 외부 링크 시스템 브라우저 위임 | `src-tauri/capabilities/main.json`, `tauri.conf.json` CSP |
 | **3. 프론트엔드 모듈화** | 계층 분리 & 스키마 어댑터 | Fat 컴포넌트 해체(Custom Hooks), 모바일-데스크톱 DTO 정규화 | `src/hooks/`, `src/utils/schemaAdapter.js` |
 | **4. 데이터 영속 계층** | 스토리지 한계 & 장애 방어 | LocalStorage 5MB 극복 3단계 마이그레이션(배치 $\rightarrow$ IndexedDB), 복원 전 스냅샷 | `src/database/Database.ts`, auto_backup.json |
 | **5. 성능 & 복원력** | 청킹 최적화 & 런타임 세이프가드 | `React.lazy` 번들 분할(200kB 이하), 전역 `<ErrorBoundary>` 드래프트 복원 | `App.tsx`, Dynamic `import()`, ErrorBoundary |

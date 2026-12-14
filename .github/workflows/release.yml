@@ -132,9 +132,9 @@ jobs:
         shell: bash
         run: |
           npm run package:win
-          if [ -f src-tauri/target/release/MyDiary.exe ]; then
+          if [ -f src-tauri/target/release/mydiary-desktop.exe ]; then
             mkdir -p src-tauri/target/release/bundle
-            cp src-tauri/target/release/MyDiary.exe src-tauri/target/release/bundle/MyDiary-Portable.exe
+            cp src-tauri/target/release/mydiary-desktop.exe src-tauri/target/release/bundle/MyDiary-Portable.exe
           fi
 
       - name: "[macOS] Tauri v2 Universal 패키징 (.dmg)"

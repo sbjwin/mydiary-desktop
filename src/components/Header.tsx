@@ -83,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
         <div className="brand-titles" data-tauri-drag-region>
           <span className="brand-title" data-tauri-drag-region>MyDiary</span>
-          <span className="brand-badge" data-tauri-drag-region>Desktop v0.8.0</span>
+          <span className="brand-badge" data-tauri-drag-region>Desktop v0.9.0</span>
         </div>
       </div>
 

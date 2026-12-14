@@ -1,7 +1,7 @@
-# MyDiary Desktop (v0.8.0)
+# MyDiary Desktop (v0.9.0)
 
 선생님들을 위한 스마트 수업 일지 및 학생 성장 기록 관리 크로스 플랫폼 데스크톱 애플리케이션입니다.  
-기존 스마트폰용 MyDiary 모바일 앱의 핵심 편의성과 데이터 호환성을 100% 계승하면서, 넓은 PC 모니터 화면에 특화된 와이드 시간표 매트릭스, 3단 마스터-디테일 에디터, 공문서 표준 한글(HWPX)/워드(DOCX) 내보내기, **스마트폰과 PC 간 구글 드라이브 원클릭 클라우드 데이터 동기화**, 그리고 **OS 자동 연동을 지원하는 6대 다중 테마 시스템**을 제공합니다.
+기존 스마트폰용 MyDiary 모바일 앱의 핵심 편의성과 데이터 호환성을 100% 계승하면서, **Tauri v2 (Rust) 초경량 네이티브 런타임**, 넓은 PC 모니터 화면에 특화된 와이드 시간표 매트릭스, 3단 마스터-디테일 에디터, 공문서 표준 한글(HWPX)/워드(DOCX) 및 Typst A4 PDF 조판/인앱 미리보기, **스마트폰과 PC 간 구글 드라이브 원클릭 클라우드 데이터 동기화**, 그리고 **OS 자동 연동을 지원하는 6대 다중 테마 시스템**을 제공합니다.
 
 <p align="center">
   <img src="public/guide/guide_weekly.png" alt="MyDiary Desktop 주간 시간표 매트릭스 메인 화면" width="860" />
@@ -11,10 +11,10 @@
 
 ## 📌 프로젝트 정보
 
-- **버전**: `v0.8.0`
+- **버전**: `v0.9.0`
 - **기획 및 개발자**: 성백진 (Sung Baekjin) <sbjwin4271@gmail.com>
 - **지원 운영체제**: Windows 10/11, macOS, Linux (3대 OS 완벽 지원)
-- **핵심 기술 스택**: Electron, React 19, TypeScript, Vite, Lucide-React, Pretendard Variable(로컬 번들), JSZip (HWPX OWPML 파서), Google OAuth 2.0 PKCE Loopback
+- **핵심 기술 스택**: Tauri v2 (Rust), React 19, TypeScript, Vite, Typst (네이티브 PDF 조판), pdfjs-dist, Lucide-React, Pretendard Variable(로컬 번들), JSZip (HWPX OWPML 파서), Google OAuth 2.0 PKCE Loopback
 - **개인정보처리방침**: [PRIVACY.md](./PRIVACY.md)
 
 ---
@@ -102,6 +102,27 @@
 
 ---
 
+## v0.9.0 주요 신규 기능 및 기술 개선 사항
+
+### 1. 🦀 Tauri v2 (Rust Thin Shell) 전면 전환 & 초경량 네이티브 아키텍처
+- **레거시 Electron 런타임 제거 & 3대 OS 네이티브 창 분기**:
+  - Windows(커스텀 52px 슬림 타이틀바 + Win11 Snap Layout 호버 지원), macOS(트래픽 라이트 오버레이 + 네이티브 편집/도움말 메뉴), Linux(네이티브 프레임 + WebKitGTK 호환) 런타임으로 경량화했습니다.
+  - `tauri-plugin-single-instance`, `tauri-plugin-window-state`, 최소 권한 Capabilities(`fs:`/`http:`/`opener:` 미노출) 및 빌드 타임 환경변수 XOR 난독화를 적용했습니다.
+- **기존 Electron 사용자 보호 온보딩 & 한글 IME 가드**:
+  - 기존 Electron 버전 데이터 폴더가 감지되면 Tauri 최초 실행 시 더미 데이터 자동 덮어쓰기를 차단하고 JSON/구글 드라이브 복원 온보딩 모달을 표시합니다.
+  - Windows/macOS/Linux 한글 IME 조합 중(`isImeComposing`) 단축키·엔터·ESC 오동작을 전역 가드로 차단합니다.
+
+### 2. 📄 Typst 기반 3종 A4 PDF 조판 엔진 & `pdfjs-dist` 인앱 PDF 미리보기
+- **Rust 내장 Typst 엔진으로 즉시 A4 PDF 생성**:
+  - 주간 업무 보고서(과밀 일정 자동 1페이지 압축·이모지 정제), 학생 관리 카드, 수업 일지 기록 3종 서식을 로컬 번들 `Pretendard` OTF 폰트와 함께 고속 조판합니다.
+  - `pdfjs-dist` 기반 인앱 HiDPI 미리보기 모달(`PdfPreviewModal`)에서 즉시 검토·A4 인쇄·파일 저장·외부 뷰어 열기를 지원하며 임시 파일(`temp-print/`)을 자동 정리합니다.
+
+### 3. ☁️ Rust `reqwest` 구글 드라이브 동기화 & 데스크톱 설정 클라우드 백업
+- Rust `reqwest`(`rustls-tls`) 기반으로 Google Drive `appDataFolder` 업로드(`multipart/related`)·다운로드·`401` 자동 재시도를 이관해 CSP/CORS 제약을 원천 해소했습니다.
+- 백업 JSON(`desktopSettings`)에 교사명·소속 기관·선택 테마를 함께 보존하며 기존 모바일 앱 JSON과의 1:1 하위 호환성을 100% 유지합니다.
+
+---
+
 ## v0.8.0 주요 신규 기능 및 기술 개선 사항
 
 ### 1. 🔷 렌더러 코드 전체 TypeScript (`strict`, `erasableSyntaxOnly`) 전면 전환
@@ -140,7 +161,7 @@
 
 ---
 
-## 🌟 v0.8.0 주요 기능 이력
+## 🌟 v0.6.2 이전 주요 기능 이력
 
 ### 1. 🌙 다크 모드·확인 모달 가독성 복구 및 KST 타임존 정합성 확보
 - **미드나잇 다크 테마 & `ConfirmModal` 전면 정상화**:
@@ -265,27 +286,28 @@ npm install
 # 2. 웹 브라우저 개발 서버 실행 (http://localhost:5173/)
 npm run dev
 
-# 3. Electron 데스크톱 앱으로 실행
-npm run dev:electron
+# 3. Tauri v2 데스크톱 앱으로 실행
+npm run dev:desktop
 ```
 
 ---
 
-## 📦 OS별 데스크톱 앱 패키징 (.exe / .dmg / .AppImage)
+## 📦 OS별 데스크톱 앱 패키징 (.exe / .msi / .dmg / .AppImage)
 
 ```bash
-# Windows 표준 빌드 (x64 NSIS 설치 파일 및 포터블 .exe)
+# Windows 표준 빌드 (NSIS 설치 파일, MSI, 독립 실행 .exe)
 npm run package:win
 
-# macOS (.dmg)
+# macOS (Universal .dmg)
 npm run package:mac
 
 # Linux (.AppImage 및 .deb)
 npm run package:linux
 ```
 
-> 💡 **Windows 설치 및 SmartScreen 안내**:  
-> 공인 상용 인증서가 없는 오픈소스/개인 배포 앱의 특성상 처음 설치/실행 시 Windows의 PC 보호(SmartScreen) 파란색 안내창이 나타날 수 있습니다. **`[추가 정보]` 클릭 후 `[실행]` 버튼**을 누르시면 정상적으로 즉시 설치 및 실행됩니다.
+> 💡 **Windows 설치 및 SmartScreen / WebView2 안내**:  
+> - Windows 10 구버전에서 처음 실행 시 Microsoft Edge WebView2 런타임이 자동 안내/설치됩니다(Windows 11 기본 내장).  
+> - 공인 상용 인증서가 없는 오픈소스/개인 배포 앱의 특성상 처음 설치/실행 시 Windows의 PC 보호(SmartScreen) 파란색 안내창이 나타날 수 있습니다. **`[추가 정보]` 클릭 후 `[실행]` 버튼**을 누르시면 정상적으로 즉시 설치 및 실행됩니다.
 
 ---
 

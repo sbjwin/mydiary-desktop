@@ -1,7 +1,7 @@
 # AGENTS.md: AI 에이전트 & 기여자를 위한 가이드 (Guide for AI Agents & Contributors)
 
 MyDiary Desktop은 학생 성장 일지 및 일과 관리를 위한 크로스플랫폼(Windows, macOS, Linux) 데스크톱 애플리케이션입니다.  
-**Electron + React 19 + Vite + TypeScript** 기술 스택 기반으로 구축되어 있습니다.
+**Tauri v2 (Rust) + React 19 + Vite + TypeScript** 기술 스택 기반으로 구축되어 있습니다.
 
 본 리포지토리는 특정 AI 도구(Claude, Antigravity, Cursor 등)에 종속되지 않는 **도구 중립적(Tool-Agnostic) 협력적 에이전트 하네스**로 운영됩니다. 모든 AI 에이전트와 인간 기여자는 동등한 엔지니어로서 본 가이드와 `docs/`의 원칙을 준수해야 합니다.
 
@@ -16,8 +16,8 @@ MyDiary Desktop은 학생 성장 일지 및 일과 관리를 위한 크로스플
 | [docs/INDEX.md](file:///d:/development/mydiary-desktop/docs/INDEX.md) | 전체 문서 허브, 사이트맵 및 계층 구조 |
 | [ROADMAP.md](file:///d:/development/mydiary-desktop/ROADMAP.md) | 현재 버전 단계, 거시적 완성도(%), 에이전트 공수 추정치 및 현 집중 과제 |
 | [docs/gaps.md](file:///d:/development/mydiary-desktop/docs/gaps.md) | 모바일 앱 패리티 체크리스트, 잔여 기능 격차 랭킹(G1~G5) 및 정량적 스코어카드 |
-| [docs/MYDIARY_PROJECT_MASTER_PLAN.md](file:///d:/development/mydiary-desktop/docs/MYDIARY_PROJECT_MASTER_PLAN.md) | 전체 아키텍처, Electron 생명주기, Preload IPC 채널, 스토리지 스펙 |
-| [docs/coding-standards.md](file:///d:/development/mydiary-desktop/docs/coding-standards.md) | TypeScript (`strict`, `erasableSyntaxOnly`), React 19, Context Isolation, HWPX XML 방어 |
+| [docs/MYDIARY_PROJECT_MASTER_PLAN.md](file:///d:/development/mydiary-desktop/docs/MYDIARY_PROJECT_MASTER_PLAN.md) | 전체 아키텍처, Tauri v2 생명주기, Rust 커맨드/Capabilities, 스토리지 스펙 |
+| [docs/coding-standards.md](file:///d:/development/mydiary-desktop/docs/coding-standards.md) | TypeScript (`strict`, `erasableSyntaxOnly`), React 19, Tauri Capabilities, HWPX XML 방어 |
 | [docs/database-integrity.md](file:///d:/development/mydiary-desktop/docs/database-integrity.md) | 모바일 백업 JSON 1:1 완벽 호환, Cascade Delete, 데이터 유실 방지 |
 | [docs/ui-design.md](file:///d:/development/mydiary-desktop/docs/ui-design.md) | 와이드 데스크톱 3단 그리드, `src/theme.js` 디자인 토큰 및 인터랙션 |
 | [docs/COLLABORATION_AND_MOCK_GUIDE.md](file:///d:/development/mydiary-desktop/docs/COLLABORATION_AND_MOCK_GUIDE.md) | GCP 키 없는 Zero-Config Mock 환경, GitHub 4대 업적 연계 Git 하네스 |
@@ -31,15 +31,22 @@ MyDiary Desktop은 학생 성장 일지 및 일과 관리를 위한 크로스플
 
 ```text
 mydiary-desktop/
-├── electron/                  # Electron Main & Preload 프로세스
-│   ├── main.js                # 메인 프로세스 생명주기, 창 제어, 단일 인스턴스 락
-│   └── preload.js             # Context Isolation 기반 화이트리스트 IPC 브릿지 (window.electronAPI)
+├── src-tauri/                 # Tauri v2 Rust 백엔드 (런타임 셸 · Typst PDF · Drive · OAuth)
+│   ├── src/
+│   │   ├── commands/          # env, auth, drive, file, pdf, system Tauri 커맨드
+│   │   ├── lib.rs             # 앱 초기화, OS별 타이틀바, 플러그인 & temp-print 정리
+│   │   ├── menu.rs            # macOS 전용 네이티브 메뉴 및 단축키
+│   │   └── types.rs           # 프런트엔드 DesktopBridge와 공유되는 강타입 DTO
+│   ├── capabilities/          # 최소 권한 Capabilities (main.json, desktop-chrome.json)
+│   ├── templates/             # Typst (.typ) A4 PDF 조판 템플릿 3종
+│   └── tauri.conf.json        # Tauri v2 앱/창/번들/CSP 설정
 ├── src/                       # React 19 + TypeScript 렌더러 프런트엔드
-│   ├── components/            # UI 컴포넌트 (모달, 에디터, 학생/일지 리스트, .tsx)
+│   ├── components/            # UI 컴포넌트 (모달, 에디터, PDF 미리보기, 창 제어, .tsx)
 │   ├── database/              # 로컬 스토리지 & 모바일 호환 DB 레이어 (Database.ts)
+│   ├── platform/              # 플랫폼 브릿지 추상화 (desktopBridge.ts, tauriAdapter.ts)
 │   ├── services/              # 코어 비즈니스 서비스 (Hwpx, Docx, Print, GoogleDrive, .ts)
-│   ├── types/                 # 도메인 스키마 & Electron IPC 타입 SSOT (domain.ts, electron.ts)
-│   ├── utils/                 # 단일 진실 공급원(SSOT) 공통 헬퍼 (date, phone, file, dialog, .ts)
+│   ├── types/                 # 도메인 스키마 & DesktopBridge DTO SSOT (domain.ts, desktop.ts)
+│   ├── utils/                 # 단일 진실 공급원(SSOT) 공통 헬퍼 (date, phone, ime, profile, .ts)
 │   ├── styles/                # 바닐라 CSS 토큰 및 전역 스타일
 │   └── theme.ts               # 색상 팔레트 및 디자인 토큰 SSOT
 ├── scripts/                   # 자동화 및 CI/CD CLI 하네스
@@ -71,13 +78,13 @@ mydiary-desktop/
 - 모든 IPC 수신부 및 서비스 함수는 철저한 입력 유효성 검증과 `try-catch` 방어 코드를 갖추어야 합니다.
 - 시스템 에러 발생 시 크래시 대신 사용자 친화적 인앱 안내를 제공합니다.
 
-### Rule 3. TypeScript (`strict`, `erasableSyntaxOnly`) 표준 유지
-- 렌더러(`src/`) 전체는 **TypeScript (`strict: true`, `erasableSyntaxOnly: true`) + React 19 JSX (`.ts`/`.tsx`)** 표준을 유지합니다. (`electron/main.js`, `electron/preload.js`는 별도 빌드 단계를 두지 않기 위해 CommonJS JS를 유지합니다.)
-- `any` 남용을 금지하고 `unknown` + 타입 가드 또는 `src/types/domain.ts`·`src/types/electron.ts`의 SSOT 타입을 사용합니다.
+### Rule 3. TypeScript (`strict`, `erasableSyntaxOnly`) & Rust 표준 유지
+- 렌더러(`src/`) 전체는 **TypeScript (`strict: true`, `erasableSyntaxOnly: true`) + React 19 JSX (`.ts`/`.tsx`)** 표준을 유지하며, 백엔드(`src-tauri/`)는 **Rust (`cargo fmt`, `clippy -D warnings`)** 표준을 유지합니다.
+- `any` 남용을 금지하고 `unknown` + 타입 가드 또는 `src/types/domain.ts`·`src/types/desktop.ts`의 SSOT 타입을 사용합니다.
 - `enum`, `namespace`, 생성자 파라미터 프로퍼티 대신 `as const` 리터럴 유니온을 사용하며, Node 네이티브 Type Stripping(`npm test`) 호환을 위해 코어 `.ts` 모듈 간 상대 import에는 `.ts` 확장자를 명시하고 타입 전용 import에는 반드시 `import type`을 사용합니다.
 
 ### Rule 4. Zero-Config Mock 환경 및 공동개발자 보존
-- 로컬에 구글 클라우드(GCP) API 키가 없더라도 앱이 크래시 없이 즉시 실행·테스트될 수 있도록 Mock 폴백 구조(`GoogleDriveService.js`, `main.js`)를 절대 훼손하지 않습니다.
+- 로컬에 구글 클라우드(GCP) API 키가 없더라도 앱이 크래시 없이 즉시 실행·테스트될 수 있도록 Mock 폴백 구조(`GoogleDriveService.ts`, `src-tauri/src/commands/env.rs`)를 절대 훼손하지 않습니다.
 - 원클릭 샘플 데이터 생성기(`seedMockData`) 로직을 항상 보존합니다.
 
 ### Rule 5. 100% 순수 한국어 Git 커밋 & 유연한 협업자 태그
@@ -107,7 +114,7 @@ mydiary-desktop/
 
 ## 5. 작업 완료 전 필수 게이트 (Before You Finish a Task)
 
-작업을 완료했다고 보고하기 전에 반드시 다음 4대 무결성 검증을 전원 통과해야 합니다:
+작업을 완료했다고 보고하기 전에 반드시 다음 5대 무결성 검증을 전원 통과해야 합니다:
 
 ```sh
 # 1. TypeScript 정적 타입 검증 (에러 0건)
@@ -119,8 +126,11 @@ cmd /c npm test
 # 3. 프로덕션 번들링 무결성 검증 (Vite 빌드 에러 및 문법 결함 방어)
 cmd /c npm run build
 
-# 4. 정기 코드 감사 및 계층 무결성 검증 (Fat 컴포넌트, SSOT, 레이어 분리)
+# 4. 정기 코드 감사 및 계층 무결성 검증 (브릿지 격리, Tauri 무결성, 레이어 분리)
 cmd /c npm run audit
+
+# 5. Rust 백엔드 포맷 · Clippy · 단위 테스트 검증
+cmd /c "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test"
 ```
 
 검증이 완료되면:
@@ -133,7 +143,7 @@ cmd /c npm run audit
 ## 6. 병렬 및 다중 에이전트 협업 수칙 (Parallel & Multi-Agents)
 
 - 여러 AI 에이전트(또는 인간 개발자와 AI)가 동시에 작업할 때는 **외과적 최소 수정(Surgical Edit)**을 수행합니다.
-- 공유 파일(`electron/main.js`, `src/App.tsx`, `src/database/Database.ts`) 수정 시 기존 코드를 함부로 재정렬하거나 광범위하게 덮어쓰지 않습니다.
+- 공유 파일(`src-tauri/src/lib.rs`, `src/App.tsx`, `src/database/Database.ts`) 수정 시 기존 코드를 함부로 재정렬하거나 광범위하게 덮어쓰지 않습니다.
 - 새 기능이 대규모인 경우 새 모듈/컴포넌트로 분리하여 파일 충돌을 사전에 방어합니다.
 
 ---

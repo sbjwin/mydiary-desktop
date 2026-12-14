@@ -251,6 +251,10 @@ const FAQS: FaqItem[] = [
     q: 'Ctrl+K 빠른 명령 팔레트와 구글 OAuth 자동 복구는 어떻게 동작하나요?',
     a: '언제든 [Ctrl+K]를 누르거나 상단 헤더의 [빠른 이동] 버튼을 클릭하면 학생 검색(수업 일지·학생 정보 바로가기), 화면 이동, 새 일지 작성, 6종 테마 전환을 키보드만으로 즉시 실행할 수 있습니다. 또한 구글 드라이브 연동 시 일시적인 네트워크 오류가 발생해도 인증 세션이 바로 풀리지 않으며, 401 만료 응답 시 토큰을 자동 갱신해 1회 재시도하고 로그인 대기 중 즉시 취소할 수 있습니다.',
   },
+  {
+    q: 'v0.9.0(Tauri) 업데이트 후 기존 데이터 이전 및 PDF 미리보기는 어떻게 사용하나요?',
+    a: 'Tauri v2 전환 후 기존 Electron 버전(v0.8.0 이하)의 데이터 폴더가 감지되면 최초 실행 시 안전 안내 창이 표시됩니다. 기존 앱이나 백업 파일(.json), 또는 [백업 및 설정]의 구글 드라이브 동기화로 데이터를 불러오시면 교사 프로필과 테마 설정까지 그대로 복원됩니다. 또한 주간 시간표·학생 카드·수업 일지 PDF 출력 시 앱 내 고해상도 PDF 미리보기 창에서 A4 인쇄와 파일 저장을 바로 실행할 수 있습니다.',
+  },
 ];
 
 export const HelpModal: React.FC<HelpModalProps> = ({
@@ -310,7 +314,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
             <div>
               <div className="help-title-row">
                 <h3 id="help-modal-title" className="help-title">MyDiary Desktop 도움말 및 사용 가이드</h3>
-                <span className="help-version-tag">Desktop v0.8.0</span>
+                <span className="help-version-tag">Desktop v0.9.0</span>
               </div>
               <p className="help-subtitle">
                 선생님을 위한 스마트 수업 다이어리 핵심 기능과 화면별 사용법을 확인하세요.
@@ -512,9 +516,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                 <h4 className="about-app-name">MyDiary Desktop</h4>
                 <p className="about-app-slogan">선생님을 위한 스마트 수업 다이어리 및 학생 성장 관리 시스템</p>
                 <div className="about-badges-row">
-                  <span className="about-badge">Desktop v0.8.0</span>
-                  <span className="about-badge">Electron + React + TypeScript</span>
-                  <span className="about-badge">HWPX 표준 지원</span>
+                  <span className="about-badge">Desktop v0.9.0</span>
+                  <span className="about-badge">Tauri v2 + React + TypeScript</span>
+                  <span className="about-badge">HWPX · Typst PDF 지원</span>
                 </div>
               </div>
 

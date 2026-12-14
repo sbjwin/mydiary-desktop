@@ -1,7 +1,7 @@
 # 🎯 MyDiary Desktop 기능 격차 및 작업 우선순위 (Gaps & Parity Matrix)
 
 > **문서 목적**: 스마트폰 앱(`mydiary`)과의 기능 패리티 및 데스크톱 v1.0.0 프로덕션 안착을 위한 세부 기능 격차(Gaps)와 작업 우선순위를 정량적으로 추적하는 단일 진실 공급원(SSOT)입니다.  
-> **최종 갱신일**: 2026-10-21  
+> **최종 갱신일**: 2026-12-14 (v0.9.0 Tauri v2 전환 반영)  
 > **총괄 관리자**: 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)  
 > **규칙**: 작업 착수 시 본 문서의 랭킹(G1, G2...)을 최우선으로 참고하며, 기능 완료 시 상태(Status)를 갱신합니다.
 
@@ -14,8 +14,8 @@
 | **1. 모바일 앱 (`mydiary`) 패리티** | 14 | 0 | 0 | **98.5%** | 학생 주소록, 수강 차수, 일지 작성, 주간 시간표, 스마트 병합 복원 1:1 호환 완료 |
 | **2. 국가 표준 HWPX / 서식 엔진** | 6 | 0 | 0 | **100.0%** | KS X 6101 OWPML 3종 서식 프리셋(표준/결재란/학부모용) 및 통합 일괄 저장 완료 |
 | **3. 와이드 데스크톱 UI/UX** | 12 | 0 | 0 | **98.0%** | 시간표 드래그 앤 드롭, 전역 단축키, 3단 일지 워크스테이션, 6개월 성장 추이 차트 완료 |
-| **4. 3대 OS 패키징 & 배포** | 5 | 0 | 0 | **95.0%** | Windows NSIS/포터블, macOS DMG, Linux AppImage 3대 OS CI 자동 매트릭스 검증 완료 |
-| **5. 하네스 & 품질 게이트** | 6 | 0 | 0 | **100.0%** | `node:test` 내장 테스트, 10대 정기 코드 감사, 100% 한국어 커밋 하네스 완비 |
+| **4. 3대 OS 패키징 & 배포** | 5 | 0 | 0 | **98.0%** | Windows NSIS·MSI·Portable, macOS Universal DMG, Linux AppImage·deb Tauri v2 CI 매트릭스 완비 |
+| **5. 하네스 & 품질 게이트** | 6 | 0 | 0 | **100.0%** | `node:test` + `cargo test`, 13대 정기 코드 감사, 100% 한국어 커밋 하네스 완비 |
 
 ---
 
@@ -72,7 +72,7 @@
 | 일별 수업 일지 작성/수정 | ✅ 100% | `DailyDiary.jsx`, `Database.js` | 자동 임시저장 지원 |
 | 주간 시간표 계획 수립 | ✅ 100% | `WeeklyScheduler.jsx`, `Database.js` | 드래그/클릭 시간표 |
 | Google Drive 백업/복원 | ✅ 100% | `GoogleDriveService.js`, `BackupSettingTab.jsx` | Mock 클라우드 완비 |
-| A4 용지 인쇄 | ✅ 100% | `PrintService.js` | Electron 내장 인쇄 |
+| A4 용지 인쇄 & PDF 미리보기 | ✅ 100% | `PrintService.ts`, `PdfPreviewModal.tsx` | Typst 3종 조판 & `pdfjs-dist` 인앱 미리보기 |
 | HWPX (한글 문서) 내보내기 | ✅ 90% | `HwpxExportService.js` | 국가 표준 OWPML XML |
 | DOCX (워드 문서) 내보내기 | ✅ 90% | `DocxExportService.js` | Word OpenXML 규격 |
 | 다크 모드 / 테마 전환 | ✅ 100% | `theme.js`, `App.jsx` | CSS 커스텀 속성 기반 |

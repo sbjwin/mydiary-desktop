@@ -114,7 +114,7 @@ export const GoogleDriveService = {
   exportLocalBackup: async (): Promise<SaveFileResult> => {
     try {
       const backupData = {
-        version: '0.8.0',
+        version: '0.9.0',
         exportedAt: new Date().toISOString(),
         students: JSON.parse(localStorage.getItem('@mydiary:students') || '[]'),
         records: JSON.parse(localStorage.getItem('@mydiary:records') || '[]'),
@@ -801,7 +801,7 @@ export const GoogleDriveService = {
       };
 
       const seedData: BackupPayload = {
-        version: '0.8.0',
+        version: '0.9.0',
         exportedAt: new Date().toISOString(),
         timestamp: new Date().toISOString(),
         students: sampleStudents,

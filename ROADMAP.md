@@ -1,10 +1,10 @@
 # MyDiary Desktop 로드맵 (Roadmap)
 
-**Stage: v0.8.0 (Beta)** · next: v1.0.0 (Production Stable) · 잔여 공수 추정치: ~40–60 에이전트-시간 (Agent Wall-Clock Hours)
+**Stage: v0.9.0 (Tauri v2 Release)** · next: v1.0.0 (Production Stable) · 잔여 공수 추정치: ~10–20 에이전트-시간 (Agent Wall-Clock Hours)
 
-> **최종 갱신일:** 2026-12-13  
+> **최종 갱신일:** 2026-12-14  
 > **총괄 관리자:** 성백진 (`Sung Baekjin` / `sbjwin4271@gmail.com`)  
-> **기준 환경:** Electron 34, React 19, TypeScript 5.8+, Vite 6, Node.js 24+
+> **기준 환경:** Tauri v2 (Rust), React 19, TypeScript 5.8+, Vite 6, Typst 0.13, Node.js 24+
 
 MyDiary Desktop은 스마트폰 앱(`mydiary`)의 검증된 일지 관리 철학을 데스크톱 와이드 화면과 국가 표준 한글 문서(HWPX) 환경으로 완벽하게 확장하는 크로스플랫폼 프로젝트입니다.
 
@@ -58,5 +58,6 @@ MyDiary Desktop은 스마트폰 앱(`mydiary`)의 검증된 일지 관리 철학
 - **v0.6.0 ~ v0.6.1**: 주간 시간표 드래그 앤 드롭 & 단축키, 3단 와이드 일지 워크스테이션 & 기간별 검색, 6개월 성장 차트, HWPX 3종 양식, 스마트 병합 복원 & 안전 롤백 스냅샷, OAuth 자동 복구 하네스 완비.
 - **v0.6.2**: 다크모드·확인 모달 가독성 복구, KST 날짜 오류 수정, 학생/일지 미저장 보호 보강, 공통 훅 기반 팝오버·모달 닫기 통일, Dead CSS 정리 및 컴포넌트 SSOT·렌더링 성능 최적화.
 - **v0.7.0**: Google OAuth 토큰 갱신 안정화(`401` 1회 자동 재시도·로그인 취소), UI 현대화 1~3단계 완료(로컬 `Pretendard Variable`, 시스템 다크모드, 이모지 제거·Lucide 단일화, 52px 통합 타이틀바, `Ctrl+K` 커맨드 팔레트, 일지 1.2초 자동 저장, 스플릿 패널 리사이즈, 시맨틱 토큰 & `@container` 반화면 대응, 모달 포커스 트랩 및 ARIA 완비).
-- **v0.8.0 (현재)**: `src/` 29개 소스 파일 전체 TypeScript(`strict: true`, `erasableSyntaxOnly: true`) 전환, 도메인/Electron IPC 타입 SSOT(`src/types/`) 구축, Node 24 네이티브 Type Stripping 테스트 및 `typecheck` 품질 게이트·11대 코드 감사·CI 파이프라인 편입, `electron/main.js` 부수 결함 2건 정리.
-- **v1.0.0 (Next Target)**: 3대 OS 통합 배포 완료 및 공식 프로덕션 릴리즈.
+- **v0.8.0**: `src/` 29개 소스 파일 전체 TypeScript(`strict: true`, `erasableSyntaxOnly: true`) 전환, 도메인/Electron IPC 타입 SSOT(`src/types/`) 구축, Node 24 네이티브 Type Stripping 테스트 및 `typecheck` 품질 게이트·11대 코드 감사·CI 파이프라인 편입, `electron/main.js` 부수 결함 2건 정리.
+- **v0.9.0 (현재)**: 레거시 Electron 런타임 전면 제거 및 **Tauri v2 (Rust Thin Shell)** 단독 전환 완료 (`src-tauri/`, `DesktopBridge` 플랫폼 추상화, Typst 3종 A4 PDF 조판 및 `pdfjs-dist` 인앱 미리보기, Rust `reqwest` Google Drive 동기화, OS별 커스텀 타이틀바/Snap Layout/네이티브 메뉴, 한글 IME 가드, `desktopSettings` 백업 확장, 13대 코드 감사 및 CI/Release 파이프라인 전환).
+- **v1.0.0 (Next Target)**: 3대 OS Tauri v2 실배포 피드백 반영 및 공식 프로덕션 릴리즈.
