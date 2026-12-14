@@ -1,69 +1,28 @@
-export type FileFilterType = 'hwpx' | 'docx' | 'pdf' | 'json' | 'all';
+import type {
+  CancelGoogleLoginResult,
+  EnvStatusResult,
+  FileFilterType,
+  GoogleAuthResult,
+  GoogleRefreshResult,
+  GoogleUser,
+  HelpTab,
+  RepairGoogleAuthResult,
+  SaveFileResult,
+  SimpleIpcResult,
+} from './desktop.ts';
 
-export interface SaveFileResult {
-  success: boolean;
-  filePath?: string;
-  fileName?: string;
-  canceled?: boolean;
-  error?: string;
-}
-
-export interface SimpleIpcResult {
-  success: boolean;
-  error?: string;
-}
-
-export interface CancelGoogleLoginResult {
-  success: boolean;
-  canceled: boolean;
-}
-
-export interface GoogleUser {
-  id?: string;
-  email?: string;
-  name?: string;
-  photo?: string | null;
-}
-
-export interface GoogleAuthResult {
-  success: boolean;
-  isMock?: boolean;
-  canceled?: boolean;
-  accessToken?: string;
-  refreshToken?: string;
-  expiresIn?: number;
-  user?: GoogleUser | null;
-  errorCode?: string;
-  error?: string;
-}
-
-export interface GoogleRefreshResult {
-  success: boolean;
-  isMock?: boolean;
-  accessToken?: string;
-  refreshToken?: string | null;
-  expiresIn?: number;
-  errorCode?: string;
-  error?: string;
-}
-
-export interface EnvStatusResult {
-  success: boolean;
-  loaded?: boolean;
-  hasClientId?: boolean;
-  hasClientSecret?: boolean;
-  isMock?: boolean;
-  isDev?: boolean;
-}
-
-export interface RepairGoogleAuthResult {
-  success: boolean;
-  repaired?: boolean;
-  hasKey?: boolean;
-  error?: string;
-}
-
-export type HelpTab = 'guide' | 'faq' | 'about';
+export type {
+  CancelGoogleLoginResult,
+  EnvStatusResult,
+  FileFilterType,
+  GoogleAuthResult,
+  GoogleRefreshResult,
+  GoogleUser,
+  HelpTab,
+  RepairGoogleAuthResult,
+  SaveFileResult,
+  SimpleIpcResult,
+};
 
 export interface ElectronAPI {
   isElectron: boolean;

@@ -1,4 +1,4 @@
-import type { GoogleUser } from './electron.ts';
+import type { GoogleUser } from './desktop.ts';
 
 export type TabId = 'weekly' | 'diary' | 'students' | 'backup';
 
@@ -184,6 +184,11 @@ export interface DailyScheduleEntry {
   isRecurring: boolean;
 }
 
+export interface DesktopBackupSettings {
+  teacherProfile?: TeacherProfile;
+  themeId?: ThemeId;
+}
+
 export interface BackupPayload {
   version?: string;
   exportedAt?: string;
@@ -191,6 +196,7 @@ export interface BackupPayload {
   students?: RawStudent[];
   records?: ClassRecord[];
   weeklyPlans?: WeeklyPlansMap;
+  desktopSettings?: DesktopBackupSettings;
 }
 
 export type ImportMode = 'replace' | 'merge';

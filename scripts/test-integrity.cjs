@@ -6,6 +6,7 @@
 
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 
 // Mock localStorage 구현 (In-Memory Map 기반)
@@ -41,10 +42,15 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
   const fileUtils = await import('../src/utils/fileUtils.ts');
   const phoneUtils = await import('../src/utils/phoneUtils.ts');
   const dateUtils = await import('../src/utils/dateUtils.ts');
+  const { isImeComposing } = await import('../src/utils/imeUtils.ts');
+  const { getTeacherProfile, saveTeacherProfile, TEACHER_PROFILE_KEY } = await import('../src/utils/profileUtils.ts');
+  const { getDesktopBridge, setDesktopBridgeForTest, createWebFallbackBridge } = await import(
+    '../src/platform/desktopBridge.ts'
+  );
   const dbModule = await import('../src/database/Database.ts');
   const { Database, normalizeStudent } = dbModule;
   const { GoogleDriveService } = await import('../src/services/GoogleDriveService.ts');
-  const { THEME_PRESETS, resolveEffectiveTheme } = await import('../src/theme.ts');
+  const { THEME_PRESETS, THEME_STORAGE_KEY, getStoredTheme, resolveEffectiveTheme } = await import('../src/theme.ts');
 
   describe('1. 텍스트 및 XML 방어 이스케이프 (fileUtils)', () => {
     it('HWPX/DOCX XML 특수문자 5종(&, <, >, ", \')을 올바르게 이스케이프해야 한다', () => {
@@ -194,6 +200,32 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
       assert.strictEqual(remainingRecords[0].id, 'rec-3');
       assert.strictEqual(remainingRecords[0].student_id, 'remain-stu');
     });
+
+    it('desktopSettings(교사 프로필·테마)를 백업·복원하고 미포함 모바일 JSON도 안전하게 처리해야 한다', async () => {
+      saveTeacherProfile({ teacherName: '김선생', orgName: '행복교실' });
+      global.localStorage.setItem(THEME_STORAGE_KEY, 'lavender');
+
+      const exported = JSON.parse(await Database.exportAllData());
+      assert.deepStrictEqual(exported.desktopSettings, {
+        teacherProfile: { teacherName: '김선생', orgName: '행복교실' },
+        themeId: 'lavender',
+      });
+
+      global.localStorage.clear();
+      await Database.importAllData(exported);
+      assert.deepStrictEqual(getTeacherProfile(), { teacherName: '김선생', orgName: '행복교실' });
+      assert.strictEqual(getStoredTheme(), 'lavender');
+
+      // desktopSettings가 없는 모바일 백업 JSON 복원 시에도 기존 설정/동작이 깨지지 않아야 함
+      const mobileOnlyPayload = {
+        students: [{ id: 'm1', name: '이모바일', terms: [{ term_number: 1, start_date: '2026-10-01' }] }],
+        records: [],
+        weeklyPlans: {},
+      };
+      await Database.importAllData(mobileOnlyPayload, { mode: 'replace' });
+      assert.strictEqual((await Database.getAllStudents()).length, 1);
+      assert.strictEqual(global.localStorage.getItem(TEACHER_PROFILE_KEY) !== null, true);
+    });
   });
 
   describe('4. 구글 OAuth 토큰 갱신 및 401 자동 재시도 무결성 (GoogleDriveService)', () => {
@@ -213,15 +245,24 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
       };
       global.localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(savedAuth));
 
-      const prevElectronAPI = global.window.electronAPI;
-      global.window.electronAPI = {
-        googleLogin: async () => ({ success: false }),
-        googleRefresh: async () => ({
-          success: false,
-          errorCode: 'network_error',
-          error: 'fetch failed',
-        }),
-      };
+      const createMockDesktopBridge = (overrides = {}) => ({
+        ...createWebFallbackBridge(),
+        runtime: 'electron',
+        isDesktop: true,
+        platform: 'win32',
+        ...overrides,
+      });
+
+      setDesktopBridgeForTest(
+        createMockDesktopBridge({
+          googleLogin: async () => ({ success: false }),
+          googleRefresh: async () => ({
+            success: false,
+            errorCode: 'network_error',
+            error: 'fetch failed',
+          }),
+        })
+      );
 
       try {
         await assert.rejects(
@@ -233,7 +274,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
         assert.strictEqual(persisted.refreshToken, 'valid_refresh_token');
         assert.strictEqual(GoogleDriveService.getAuthState().isLoggedIn, true);
       } finally {
-        global.window.electronAPI = prevElectronAPI;
+        setDesktopBridgeForTest(null);
       }
     });
 
@@ -247,15 +288,18 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
       };
       global.localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(savedAuth));
 
-      const prevElectronAPI = global.window.electronAPI;
-      global.window.electronAPI = {
+      setDesktopBridgeForTest({
+        ...createWebFallbackBridge(),
+        runtime: 'electron',
+        isDesktop: true,
+        platform: 'win32',
         googleLogin: async () => ({ success: false }),
         googleRefresh: async () => ({
           success: false,
           errorCode: 'invalid_grant',
           error: 'Token has been expired or revoked.',
         }),
-      };
+      });
 
       try {
         await assert.rejects(
@@ -266,7 +310,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
         assert.strictEqual(global.localStorage.getItem(GOOGLE_AUTH_KEY), null);
         assert.strictEqual(GoogleDriveService.getAuthState().isLoggedIn, false);
       } finally {
-        global.window.electronAPI = prevElectronAPI;
+        setDesktopBridgeForTest(null);
       }
     });
 
@@ -280,8 +324,11 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
       };
       global.localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(savedAuth));
 
-      const prevElectronAPI = global.window.electronAPI;
-      global.window.electronAPI = {
+      setDesktopBridgeForTest({
+        ...createWebFallbackBridge(),
+        runtime: 'electron',
+        isDesktop: true,
+        platform: 'win32',
         googleLogin: async () => ({ success: false }),
         googleRefresh: async () => ({
           success: true,
@@ -289,7 +336,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
           refreshToken: 'rotated_refresh_token',
           expiresIn: 3600,
         }),
-      };
+      });
 
       try {
         const token = await GoogleDriveService.getValidAccessToken();
@@ -299,7 +346,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
         assert.strictEqual(persisted.accessToken, 'new_access_token');
         assert.strictEqual(persisted.refreshToken, 'rotated_refresh_token');
       } finally {
-        global.window.electronAPI = prevElectronAPI;
+        setDesktopBridgeForTest(null);
       }
     });
 
@@ -313,12 +360,15 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
       };
       global.localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(savedAuth));
 
-      const prevElectronAPI = global.window.electronAPI;
       const prevFetch = global.fetch;
       let refreshCalls = 0;
       let searchCalls = 0;
 
-      global.window.electronAPI = {
+      setDesktopBridgeForTest({
+        ...createWebFallbackBridge(),
+        runtime: 'electron',
+        isDesktop: true,
+        platform: 'win32',
         googleLogin: async () => ({ success: false }),
         googleRefresh: async () => {
           refreshCalls++;
@@ -328,7 +378,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
             expiresIn: 3600,
           };
         },
-      };
+      });
 
       global.fetch = async (url, opts = {}) => {
         if (String(url).includes('/drive/v3/files?')) {
@@ -375,8 +425,74 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
         assert.strictEqual(searchCalls, 2);
         assert.strictEqual(GoogleDriveService.getAuthState().accessToken, 'refreshed_access_token');
       } finally {
-        global.window.electronAPI = prevElectronAPI;
+        setDesktopBridgeForTest(null);
         global.fetch = prevFetch;
+      }
+    });
+
+    it('Tauri Rust Drive 커맨드(driveDownloadBackup/driveUploadBackup) 위임 및 401 재시도가 정상 동작해야 한다', async () => {
+      const savedAuth = {
+        accessToken: 'stale_tauri_token',
+        refreshToken: 'valid_tauri_refresh',
+        expiresIn: 3600,
+        savedAt: new Date().toISOString(),
+        isMock: false,
+      };
+      global.localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(savedAuth));
+
+      let downloadCalls = 0;
+      let uploadCalls = 0;
+
+      setDesktopBridgeForTest({
+        ...createWebFallbackBridge(),
+        runtime: 'tauri',
+        isDesktop: true,
+        platform: 'win32',
+        googleLogin: async () => ({ success: false }),
+        googleRefresh: async () => ({
+          success: true,
+          accessToken: 'refreshed_tauri_token',
+          expiresIn: 3600,
+        }),
+        driveDownloadBackup: async (token) => {
+          downloadCalls++;
+          if (downloadCalls === 1) {
+            assert.strictEqual(token, 'stale_tauri_token');
+            return { success: false, status: 401, errorCode: 'unauthorized', error: '401' };
+          }
+          assert.strictEqual(token, 'refreshed_tauri_token');
+          return {
+            success: true,
+            fileInfo: { id: 'rust-file-1', name: 'mydiary_backup.json' },
+            content: JSON.stringify({
+              students: [{ id: 't1', name: '박타우리' }],
+              records: [],
+              weeklyPlans: {},
+              timestamp: '2026-12-14T12:00:00.000Z',
+            }),
+          };
+        },
+        driveUploadBackup: async (token, backupJson) => {
+          uploadCalls++;
+          assert.strictEqual(token, 'refreshed_tauri_token');
+          const parsed = JSON.parse(backupJson);
+          assert.strictEqual(parsed.students[0].name, '박타우리');
+          return { success: true, fileId: 'rust-file-1', name: 'mydiary_backup.json' };
+        },
+      });
+
+      try {
+        const dlRes = await GoogleDriveService.downloadCloudBackup();
+        assert.strictEqual(dlRes.success, true);
+        assert.strictEqual(dlRes.studentsCount, 1);
+        assert.strictEqual(downloadCalls, 2);
+
+        const upRes = await GoogleDriveService.uploadCloudBackup();
+        assert.strictEqual(upRes.success, true);
+        assert.strictEqual(upRes.fileId, 'rust-file-1');
+        assert.strictEqual(uploadCalls, 1);
+      } finally {
+        setDesktopBridgeForTest(null);
       }
     });
   });
@@ -401,6 +517,33 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
       } finally {
         global.window.matchMedia = prevMatchMedia;
       }
+    });
+  });
+
+  describe('6. 한글 IME 조합 판별 및 DesktopBridge DI (imeUtils & desktopBridge)', () => {
+    it('isImeComposing이 조합 중 이벤트(isComposing, nativeEvent, keyCode 229)를 정확히 판별해야 한다', () => {
+      assert.strictEqual(isImeComposing({ isComposing: true }), true);
+      assert.strictEqual(isImeComposing({ nativeEvent: { isComposing: true } }), true);
+      assert.strictEqual(isImeComposing({ keyCode: 229 }), true);
+      assert.strictEqual(isImeComposing({ isComposing: false, keyCode: 13 }), false);
+    });
+
+    it('기본 웹 폴백 브릿지는 isDesktop=false를 반환해야 한다', () => {
+      setDesktopBridgeForTest(null);
+      const bridge = getDesktopBridge();
+      assert.strictEqual(bridge.isDesktop, false);
+      assert.strictEqual(bridge.runtime, 'web');
+    });
+
+    it('공유 DTO 스키마 fixture(tests/fixtures/bridge_dto.json)가 camelCase 계약을 준수해야 한다', () => {
+      const fixturePath = path.resolve(__dirname, '../tests/fixtures/bridge_dto.json');
+      const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+      assert.strictEqual(fixture.saveFileResult.success, true);
+      assert.strictEqual(typeof fixture.saveFileResult.filePath, 'string');
+      assert.strictEqual(fixture.googleAuthResult.user.id, 'mock_teacher_01');
+      assert.strictEqual(fixture.driveDownloadResult.fileInfo.name, 'mydiary_backup.json');
+      assert.strictEqual(fixture.driveUploadResult.fileId, 'drive_file_1');
+      assert.strictEqual(fixture.legacyElectronDataInfo.found, false);
     });
   });
 });

@@ -15,7 +15,8 @@ import {
   Sparkles,
   Info,
 } from 'lucide-react';
-import type { HelpTab } from '../types/electron';
+import type { HelpTab } from '../types/desktop';
+import { getDesktopBridge } from '../platform/desktopBridge';
 
 type GuideScreenId = 'weekly' | 'diary' | 'students' | 'backup';
 
@@ -280,8 +281,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({
 
   const handleOpenEmail = () => {
     const mailUrl = 'mailto:sbjwin4271@gmail.com';
-    if (window.electronAPI?.openExternal) {
-      window.electronAPI.openExternal(mailUrl);
+    const bridge = getDesktopBridge();
+    if (bridge.isDesktop) {
+      bridge.openExternal(mailUrl);
     } else {
       window.open(mailUrl, '_blank');
     }

@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import { formatPhoneInfo } from '../utils/phoneUtils.ts';
 import { escapeXml, saveOrDownloadFile } from '../utils/fileUtils.ts';
+import { getTeacherProfile, saveTeacherProfile } from '../utils/profileUtils.ts';
 import { showToast } from '../utils/dialog.ts';
 import type {
   ClassRecord,
@@ -9,12 +10,11 @@ import type {
   HwpxExportOptions,
   ScheduleItem,
   Student,
-  TeacherProfile,
   WeeklyPlan,
 } from '../types/domain.ts';
-import type { SaveFileResult } from '../types/electron.ts';
+import type { SaveFileResult } from '../types/desktop.ts';
 
-export { formatPhoneInfo, escapeXml };
+export { formatPhoneInfo, escapeXml, getTeacherProfile, saveTeacherProfile };
 
 // 데스크톱 / 웹 공통 파일 저장 헬퍼
 export const saveOrDownloadHwpx = async (
@@ -30,41 +30,7 @@ export const saveOrDownloadHwpx = async (
   });
 };
 
-const DEFAULT_TEACHER_NAME = '성백진';
-const TEACHER_PROFILE_KEY = '@mydiary:teacher_profile';
-
-export const getTeacherProfile = (): TeacherProfile => {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(TEACHER_PROFILE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<TeacherProfile>;
-        return {
-          teacherName: (parsed.teacherName || DEFAULT_TEACHER_NAME).trim(),
-          orgName: (parsed.orgName || '교실 모드').trim(),
-        };
-      }
-    }
-  } catch (e) {
-    // ignore storage read error
-  }
-  return { teacherName: DEFAULT_TEACHER_NAME, orgName: '교실 모드' };
-};
-
-export const saveTeacherProfile = ({ teacherName, orgName }: TeacherProfile): TeacherProfile => {
-  const next: TeacherProfile = {
-    teacherName: (teacherName || DEFAULT_TEACHER_NAME).trim(),
-    orgName: (orgName || '교실 모드').trim(),
-  };
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(TEACHER_PROFILE_KEY, JSON.stringify(next));
-    }
-  } catch (e) {
-    console.warn('Failed to save teacher profile:', e);
-  }
-  return next;
-};
+// 교사 프로필 헬퍼는 ../utils/profileUtils.ts (SSOT)에서 가져와 re-export합니다.
 
 /**
  * 텍스트 런(Run) 생성 헬퍼

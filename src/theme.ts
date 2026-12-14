@@ -1,6 +1,7 @@
 // MyDiary Desktop 테마 프리셋 및 테마 관리 시스템
 
 import type { EffectiveTheme, ThemeId, ThemePreset } from './types/domain.ts';
+import { getDesktopBridge } from './platform/desktopBridge.ts';
 
 export const THEME_PRESETS: readonly ThemePreset[] = [
   {
@@ -96,7 +97,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
   },
 ];
 
-const THEME_STORAGE_KEY = 'mydiary_theme_id';
+export const THEME_STORAGE_KEY = 'mydiary_theme_id';
 
 const isThemeId = (value: string): value is ThemeId =>
   THEME_PRESETS.some((t) => t.id === value);
@@ -142,8 +143,9 @@ export function applyTheme(themeId: string): ThemeId {
   document.documentElement.setAttribute('data-theme', effectiveTheme);
   document.documentElement.setAttribute('data-theme-mode', validTheme);
   document.documentElement.style.colorScheme = effectiveTheme === 'dark' ? 'dark' : 'light';
-  if (typeof window !== 'undefined' && window.electronAPI?.syncTitleBarTheme) {
-    window.electronAPI.syncTitleBarTheme(effectiveTheme === 'dark');
+  const bridge = getDesktopBridge();
+  if (bridge.isDesktop) {
+    bridge.syncTitleBarTheme(effectiveTheme === 'dark');
   }
   try {
     localStorage.setItem(THEME_STORAGE_KEY, validTheme);

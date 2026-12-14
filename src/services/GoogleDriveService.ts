@@ -4,6 +4,9 @@
  */
 
 import { Database } from '../database/Database.ts';
+import { getDesktopBridge } from '../platform/desktopBridge.ts';
+import { getStoredTheme } from '../theme.ts';
+import { getTeacherProfile } from '../utils/profileUtils.ts';
 import type {
   AuthError,
   BackupPayload,
@@ -20,7 +23,7 @@ import type {
   GoogleAuthResult,
   RepairGoogleAuthResult,
   SaveFileResult,
-} from '../types/electron.ts';
+} from '../types/desktop.ts';
 
 const GOOGLE_AUTH_KEY = '@mydiary:google_auth';
 const BACKUP_FILE_NAME = 'mydiary_backup.json';
@@ -93,8 +96,8 @@ export const GoogleDriveService = {
     // 2. 현재 로그인 세션이 Mock 계정인 경우
     const auth = GoogleDriveService.getAuthState();
     if (auth.isMock) return true;
-    // 3. 데스크톱 Electron API가 없는 순수 브라우저(npm run dev) 환경인 경우
-    if (!window.electronAPI || !window.electronAPI.googleLogin) return true;
+    // 3. 데스크톱 브릿지가 없는 순수 브라우저(npm run dev) 환경인 경우
+    if (!getDesktopBridge().isDesktop) return true;
     return false;
   },
 
@@ -116,14 +119,19 @@ export const GoogleDriveService = {
         students: JSON.parse(localStorage.getItem('@mydiary:students') || '[]'),
         records: JSON.parse(localStorage.getItem('@mydiary:records') || '[]'),
         weeklyPlans: JSON.parse(localStorage.getItem('@mydiary:weekly_plans') || '{}'),
+        desktopSettings: {
+          teacherProfile: getTeacherProfile(),
+          themeId: getStoredTheme(),
+        },
       };
 
       const jsonStr = JSON.stringify(backupData, null, 2);
       const base64Data = btoa(unescape(encodeURIComponent(jsonStr)));
       const fileName = `mydiary_backup_${new Date().toISOString().slice(0, 10)}.json`;
 
-      if (window.electronAPI && window.electronAPI.saveFile) {
-        const res = await window.electronAPI.saveFile(fileName, base64Data, 'json');
+      const bridge = getDesktopBridge();
+      if (bridge.isDesktop) {
+        const res = await bridge.saveFile(fileName, base64Data, 'json');
         return res;
       } else {
         const blob = new Blob([jsonStr], { type: 'application/json' });
@@ -226,10 +234,11 @@ export const GoogleDriveService = {
     const isExpired = forceRefresh || !savedAt || Date.now() - savedAt > expiresInMs - 300000;
 
     if (isExpired) {
-      if (parsed.refreshToken && window.electronAPI?.googleRefresh) {
+      const bridge = getDesktopBridge();
+      if (parsed.refreshToken && bridge.isDesktop) {
         let refreshRes;
         try {
-          refreshRes = await window.electronAPI.googleRefresh(parsed.refreshToken);
+          refreshRes = await bridge.googleRefresh(parsed.refreshToken);
         } catch (err) {
           throw createAuthError(
             '구글 인증 토큰을 갱신하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
@@ -296,7 +305,7 @@ export const GoogleDriveService = {
 
     if (res.status === 401) {
       const authState = GoogleDriveService.getAuthState();
-      if (authState.refreshToken && window.electronAPI?.googleRefresh) {
+      if (authState.refreshToken && getDesktopBridge().isDesktop) {
         const refreshedToken = await GoogleDriveService.getValidAccessToken({ forceRefresh: true });
         if (refreshedToken) {
           res = await fetch(url, {
@@ -322,9 +331,10 @@ export const GoogleDriveService = {
     try {
       let res: GoogleAuthResult | null = null;
 
-      // 데스크톱 Electron 환경
-      if (window.electronAPI && window.electronAPI.googleLogin) {
-        res = await window.electronAPI.googleLogin();
+      // 데스크톱 환경 (Electron / Tauri)
+      const bridge = getDesktopBridge();
+      if (bridge.isDesktop) {
+        res = await bridge.googleLogin();
       } else {
         // 웹 브라우저 단독 개발(npm run dev) 환경 시 Mock 계정으로 로그인 시뮬레이션
         await new Promise((r) => setTimeout(r, 400));
@@ -368,8 +378,9 @@ export const GoogleDriveService = {
   },
 
   cancelSignIn: async (): Promise<CancelGoogleLoginResult> => {
-    if (window.electronAPI?.cancelGoogleLogin) {
-      return await window.electronAPI.cancelGoogleLogin();
+    const bridge = getDesktopBridge();
+    if (bridge.isDesktop) {
+      return await bridge.cancelGoogleLogin();
     }
     return { success: false, canceled: false };
   },
@@ -421,6 +432,55 @@ export const GoogleDriveService = {
           recordsCount: (parsedData.records || []).length,
           plansCount: Object.keys(parsedData.weeklyPlans || {}).length,
           timestamp: parsedData.timestamp || parsedData.exportedAt || new Date().toISOString(),
+        };
+      }
+
+      const bridge = getDesktopBridge();
+      if (bridge.driveDownloadBackup) {
+        let accessToken = await GoogleDriveService.getValidAccessToken();
+        if (!accessToken) {
+          throw createAuthError(
+            '유효한 구글 인증 토큰을 가져올 수 없습니다. 다시 로그인해 주세요.',
+            { errorCode: 'missing_token', requiresReauth: true }
+          );
+        }
+
+        let dlRes = await bridge.driveDownloadBackup(accessToken);
+        if (!dlRes.success && dlRes.status === 401) {
+          const authState = GoogleDriveService.getAuthState();
+          if (authState.refreshToken && bridge.isDesktop) {
+            const refreshed = await GoogleDriveService.getValidAccessToken({ forceRefresh: true });
+            if (refreshed) {
+              accessToken = refreshed;
+              dlRes = await bridge.driveDownloadBackup(accessToken);
+            }
+          }
+          if (!dlRes.success && dlRes.status === 401) {
+            await GoogleDriveService.signOut();
+            throw createAuthError(
+              '구글 인증이 만료되었습니다. 다시 로그인해 주세요.',
+              { errorCode: 'unauthorized', requiresReauth: true }
+            );
+          }
+        }
+
+        if (!dlRes.success || !dlRes.content || !dlRes.fileInfo) {
+          throw new Error(
+            dlRes.error ||
+              '구글 드라이브(appDataFolder)에서 백업 파일을 다운로드하지 못했습니다.'
+          );
+        }
+
+        const parsedData: BackupPayload = JSON.parse(dlRes.content);
+        await Database.importAllData(parsedData, options);
+
+        return {
+          success: true,
+          fileInfo: dlRes.fileInfo,
+          studentsCount: (parsedData.students || []).length,
+          recordsCount: (parsedData.records || []).length,
+          plansCount: Object.keys(parsedData.weeklyPlans || {}).length,
+          timestamp: parsedData.timestamp,
         };
       }
 
@@ -495,6 +555,47 @@ export const GoogleDriveService = {
           isMock: true,
           fileId: 'mock_drive_file_' + Date.now(),
           name: BACKUP_FILE_NAME,
+          updatedAt: new Date().toISOString(),
+        };
+      }
+
+      const bridge = getDesktopBridge();
+      if (bridge.driveUploadBackup) {
+        let accessToken = await GoogleDriveService.getValidAccessToken();
+        if (!accessToken) {
+          throw createAuthError(
+            '유효한 구글 인증 토큰을 가져올 수 없습니다. 다시 로그인해 주세요.',
+            { errorCode: 'missing_token', requiresReauth: true }
+          );
+        }
+
+        let upRes = await bridge.driveUploadBackup(accessToken, backupJsonString);
+        if (!upRes.success && upRes.status === 401) {
+          const authState = GoogleDriveService.getAuthState();
+          if (authState.refreshToken && bridge.isDesktop) {
+            const refreshed = await GoogleDriveService.getValidAccessToken({ forceRefresh: true });
+            if (refreshed) {
+              accessToken = refreshed;
+              upRes = await bridge.driveUploadBackup(accessToken, backupJsonString);
+            }
+          }
+          if (!upRes.success && upRes.status === 401) {
+            await GoogleDriveService.signOut();
+            throw createAuthError(
+              '구글 인증이 만료되었습니다. 다시 로그인해 주세요.',
+              { errorCode: 'unauthorized', requiresReauth: true }
+            );
+          }
+        }
+
+        if (!upRes.success || !upRes.fileId) {
+          throw new Error(upRes.error || '클라우드 백업 업로드에 실패했습니다.');
+        }
+
+        return {
+          success: true,
+          fileId: upRes.fileId,
+          name: upRes.name || BACKUP_FILE_NAME,
           updatedAt: new Date().toISOString(),
         };
       }
@@ -728,21 +829,24 @@ export const GoogleDriveService = {
 
   // 5. 환경변수 핫 리로드 및 자가 복구 도구
   reloadEnv: async (): Promise<EnvStatusResult> => {
-    if (window.electronAPI?.reloadEnv) {
-      return await window.electronAPI.reloadEnv();
+    const bridge = getDesktopBridge();
+    if (bridge.isDesktop) {
+      return await bridge.reloadEnv();
     }
     return { success: true, isMock: true };
   },
 
   restartApp: async (): Promise<void> => {
-    if (window.electronAPI?.restartApp) {
-      await window.electronAPI.restartApp();
+    const bridge = getDesktopBridge();
+    if (bridge.isDesktop) {
+      await bridge.restartApp();
     }
   },
 
   repairGoogleAuth: async (): Promise<RepairGoogleAuthResult> => {
-    if (window.electronAPI?.repairGoogleAuth) {
-      return await window.electronAPI.repairGoogleAuth();
+    const bridge = getDesktopBridge();
+    if (bridge.isDesktop) {
+      return await bridge.repairGoogleAuth();
     }
     return { success: false, error: '데스크톱 환경에서만 지원됩니다.' };
   },

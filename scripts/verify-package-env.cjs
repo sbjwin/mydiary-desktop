@@ -7,7 +7,31 @@
 
 const fs = require('fs');
 const path = require('path');
-const dotenv = require('dotenv');
+
+/**
+ * 외부 dotenv 패키지 없이 .env 파일을 파싱하는 Node 내장 경량 파서
+ */
+function parseEnvContent(raw) {
+  const result = {};
+  const lines = String(raw || '').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const normalized = trimmed.startsWith('export ') ? trimmed.slice(7).trim() : trimmed;
+    const eqIndex = normalized.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = normalized.slice(0, eqIndex).trim();
+    let value = normalized.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    result[key] = value;
+  }
+  return result;
+}
 
 const isCI = process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true';
 const requireRealEnv = process.env.REQUIRE_REAL_ENV === 'true';
@@ -27,7 +51,7 @@ if (!fs.existsSync(envPath)) {
   process.exit(1);
 }
 
-const envConfig = dotenv.parse(fs.readFileSync(envPath, 'utf8'));
+const envConfig = parseEnvContent(fs.readFileSync(envPath, 'utf8'));
 const clientId = (envConfig.GOOGLE_CLIENT_ID || '').trim();
 const clientSecret = (envConfig.GOOGLE_CLIENT_SECRET || '').trim();
 

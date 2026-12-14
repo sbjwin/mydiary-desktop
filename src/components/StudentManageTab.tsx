@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Database, getTodayDateString } from '../database/Database';
 import { printStudentProfile } from '../services/PrintService';
 import { showToast, showConfirm } from '../utils/dialog';
+import { isImeComposing } from '../utils/imeUtils';
 import { WEEKDAYS } from '../utils/dateUtils';
 import { getStudentPrimaryCourse } from '../utils/studentUtils';
 import { useEscapeKey } from '../hooks/useEscapeKey';
@@ -525,6 +526,7 @@ export const StudentManageTab: React.FC<StudentManageTabProps> = ({
                   className={`student-item-card ${isSelected ? 'active' : ''}`}
                   onClick={() => handleSelectStudent(st)}
                   onKeyDown={(e) => {
+                    if (isImeComposing(e)) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       handleSelectStudent(st);

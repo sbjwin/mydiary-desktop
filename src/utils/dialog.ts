@@ -4,12 +4,14 @@
  */
 
 import type { ConfirmOptions, ToastType } from '../types/domain.ts';
+import { getDesktopBridge } from '../platform/desktopBridge.ts';
 
 export const focusAppWindow = (): void => {
   if (typeof window !== 'undefined') {
     if (window.focus) window.focus();
-    if (window.electronAPI?.focusWindow) {
-      window.electronAPI.focusWindow();
+    const bridge = getDesktopBridge();
+    if (bridge.isDesktop) {
+      bridge.focusWindow();
     }
   }
 };

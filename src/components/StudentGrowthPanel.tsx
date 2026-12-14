@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { TrendingUp, Calendar, BookOpen, Clock, BarChart3, FileText } from 'lucide-react';
+import { isImeComposing } from '../utils/imeUtils';
 import type { DiaryNavigateParams, StudentGrowthStats } from '../types/domain';
 
 export interface StudentGrowthPanelProps {
@@ -121,6 +122,7 @@ export const StudentGrowthPanel: React.FC<StudentGrowthPanelProps> = ({
                     })
                   }
                   onKeyDown={(e) => {
+                    if (isImeComposing(e)) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       onNavigateToDiary?.({

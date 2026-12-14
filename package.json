@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "vite",
     "dev:electron": "concurrently -k \"vite\" \"wait-on tcp:5173 && electron .\"",
+    "tauri": "tauri",
+    "dev:tauri": "tauri dev",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings scripts/test-integrity.cjs",
     "build": "vite build",
@@ -22,6 +24,7 @@
     "git:commit": "node scripts/git-achievement.js direct"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
     "docx-preview": "^0.4.1",
     "dotenv": "^17.4.2",
     "jszip": "^3.10.1",
@@ -31,6 +34,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

@@ -80,6 +80,8 @@ const requiredUtils = [
   { file: 'src/utils/phoneUtils.ts', exports: ['formatPhoneInfo'] },
   { file: 'src/utils/fileUtils.ts', exports: ['saveOrDownloadFile', 'escapeXml', 'escapeHtml'] },
   { file: 'src/utils/dialog.ts', exports: ['showToast', 'showConfirm', 'focusAppWindow'] },
+  { file: 'src/utils/imeUtils.ts', exports: ['isImeComposing'] },
+  { file: 'src/utils/profileUtils.ts', exports: ['getTeacherProfile', 'saveTeacherProfile'] },
 ];
 
 for (const util of requiredUtils) {
@@ -251,6 +253,23 @@ if (remainingJsFiles.length > 0) {
   }
 } else {
   logPass('src/ 내 모든 소스 파일이 TypeScript(.ts/.tsx)로 전환됨');
+}
+
+// 12. 플랫폼 브릿지 격리 검사 (src/platform/, src/types/ 외부의 직접 런타임 참조 차단)
+logHeader('12. 플랫폼 브릿지 격리 검사 (window.electronAPI / @tauri-apps 직접 참조 차단)');
+let bridgeViolations = 0;
+for (const file of allSrcFiles) {
+  const relPath = path.relative(rootDir, file).replace(/\\/g, '/');
+  if (relPath.startsWith('src/platform/') || relPath.startsWith('src/types/')) continue;
+
+  const content = fs.readFileSync(file, 'utf8');
+  if (content.includes('window.electronAPI') || content.includes('@tauri-apps/')) {
+    logFail(`${relPath}에서 플랫폼 API 직접 참조 감지됨 (getDesktopBridge() 사용 필수)`);
+    bridgeViolations++;
+  }
+}
+if (bridgeViolations === 0) {
+  logPass('모든 소비처가 getDesktopBridge() 단일 진입점만 사용함');
 }
 
 // 종합 결론

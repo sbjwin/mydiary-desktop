@@ -6,6 +6,8 @@ import {
   getTodayDateString,
 } from '../utils/dateUtils.ts';
 import { formatPhoneInfo } from '../utils/phoneUtils.ts';
+import { getTeacherProfile, saveTeacherProfile } from '../utils/profileUtils.ts';
+import { THEME_PRESETS, THEME_STORAGE_KEY, getStoredTheme, applyTheme } from '../theme.ts';
 import type {
   BackupPayload,
   ClassRecord,
@@ -849,11 +851,15 @@ export const Database = {
       const records = await Database.getAllRecords();
       const weeklyPlans = await Database.getAllWeeklyPlansMap();
 
-      const backupData = {
+      const backupData: BackupPayload = {
         students,
         records,
         weeklyPlans,
         timestamp: new Date().toISOString(),
+        desktopSettings: {
+          teacherProfile: getTeacherProfile(),
+          themeId: getStoredTheme(),
+        },
       };
 
       return JSON.stringify(backupData);
@@ -941,6 +947,24 @@ export const Database = {
           ? parsedData.weeklyPlans
           : {};
 
+      const applyDesktopSettings = async (): Promise<void> => {
+        const ds = parsedData.desktopSettings;
+        if (!ds || typeof ds !== 'object') return;
+        if (ds.teacherProfile && typeof ds.teacherProfile === 'object') {
+          saveTeacherProfile({
+            teacherName: ds.teacherProfile.teacherName || '',
+            orgName: ds.teacherProfile.orgName || '',
+          });
+        }
+        if (ds.themeId && THEME_PRESETS.some((t) => t.id === ds.themeId)) {
+          if (typeof document !== 'undefined') {
+            applyTheme(ds.themeId);
+          } else {
+            await AsyncStorage.setItem(THEME_STORAGE_KEY, ds.themeId);
+          }
+        }
+      };
+
       if (mode === 'merge') {
         const currentStudents = await Database.getAllStudents();
         const studentMap = new Map<string, RawStudent>();
@@ -1004,6 +1028,7 @@ export const Database = {
         await AsyncStorage.setItem(STUDENTS_KEY, JSON.stringify(mergedStudents));
         await AsyncStorage.setItem(RECORDS_KEY, JSON.stringify(mergedRecords));
         await AsyncStorage.setItem(WEEKLY_PLANS_KEY, JSON.stringify(mergedPlans));
+        await applyDesktopSettings();
         console.log(
           `Successfully merged data (students: ${mergedStudents.length}, records: ${mergedRecords.length})`
         );
@@ -1017,6 +1042,7 @@ export const Database = {
         await AsyncStorage.setItem(STUDENTS_KEY, JSON.stringify(newStudents));
         await AsyncStorage.setItem(RECORDS_KEY, JSON.stringify(newRecords));
         await AsyncStorage.setItem(WEEKLY_PLANS_KEY, JSON.stringify(newWeeklyPlans));
+        await applyDesktopSettings();
 
         return {
           mode: 'replace',

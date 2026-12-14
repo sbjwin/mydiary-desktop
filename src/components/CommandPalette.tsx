@@ -17,6 +17,7 @@ import { Database } from '../database/Database';
 import { THEME_PRESETS } from '../theme';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { isImeComposing } from '../utils/imeUtils';
 import type { Student, TabId, ThemeId } from '../types/domain';
 
 export interface CommandPaletteProps {
@@ -245,6 +246,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (isImeComposing(e)) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (flatItems.length > 0) {

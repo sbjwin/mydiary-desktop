@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { showToast, showConfirm, focusAppWindow } from '../utils/dialog';
 import { formatDisplayTime } from '../utils/dateUtils';
+import { isImeComposing } from '../utils/imeUtils';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useResizablePane } from '../hooks/useResizablePane';
@@ -755,6 +756,7 @@ export const ClassDiaryTab: React.FC<ClassDiaryTabProps> = ({
                   className={`diary-item-card ${isSelected ? 'active' : ''}`}
                   onClick={() => handleSelectRecord(rec)}
                   onKeyDown={(e) => {
+                    if (isImeComposing(e)) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       handleSelectRecord(rec);

@@ -3,6 +3,8 @@ import { showToast } from '../utils/dialog.ts';
 import { formatPhoneInfo } from '../utils/phoneUtils.ts';
 import { getFormattedToday, formatDisplayTime } from '../utils/dateUtils.ts';
 import { escapeHtml } from '../utils/fileUtils.ts';
+import { getTeacherProfile } from '../utils/profileUtils.ts';
+import { getDesktopBridge } from '../platform/desktopBridge.ts';
 import { generateWeeklyReportDocxBlob } from './DocxExportService.ts';
 import type {
   ClassRecord,
@@ -10,23 +12,24 @@ import type {
   ScheduleItem,
   WeeklyPlan,
 } from '../types/domain.ts';
-import type { SaveFileResult, SimpleIpcResult } from '../types/electron.ts';
+import type { SaveFileResult, SimpleIpcResult } from '../types/desktop.ts';
 
 // 데스크톱 / 웹 표준 인쇄 헬퍼 (인쇄 및 PDF 저장 시 파일명 동기화)
 const executePrintOrPdf = async (
   htmlContent: string,
   title: string
 ): Promise<SimpleIpcResult | undefined> => {
-  // 1. Electron 환경인 경우 인쇄 미리보기 전용 IPC(printHtml) 호출 (메인 창 타이틀 보호)
-  if (typeof window !== 'undefined' && window.electronAPI?.printHtml) {
+  // 1. 데스크톱 환경인 경우 인쇄 미리보기 전용 브릿지(printHtml) 호출 (메인 창 타이틀 보호)
+  const bridge = getDesktopBridge();
+  if (bridge.isDesktop) {
     try {
-      const result = await window.electronAPI.printHtml(htmlContent, title);
+      const result = await bridge.printHtml(htmlContent, title);
       if (result && !result.success && result.error && result.error !== 'cancelled') {
         showToast('인쇄 창을 여는 도중 오류가 발생했습니다: ' + result.error, 'error');
       }
       return result;
     } catch (err) {
-      console.warn('Native electron printHtml failed, fallback to browser print:', err);
+      console.warn('Native desktop printHtml failed, fallback to browser print:', err);
     }
   }
 
@@ -76,8 +79,6 @@ const executePrintOrPdf = async (
   }
   return undefined;
 };
-
-const TEACHER_NAME = '성백진';
 
 // 공통 인쇄용 CSS 스타일
 const getCommonStyle = (): string => `
@@ -232,6 +233,7 @@ const getCommonStyle = (): string => `
  */
 export const generateStudentProfileHtml = (student: RawStudent | null | undefined): string => {
   const today = getFormattedToday();
+  const teacherName = escapeHtml(getTeacherProfile().teacherName);
   const name = escapeHtml(student?.name || '무명');
   const schoolGrade = escapeHtml(student?.school_grade || '-');
   const residentNumber = escapeHtml(student?.resident_number || '-');
@@ -375,7 +377,7 @@ export const generateStudentProfileHtml = (student: RawStudent | null | undefine
   <div class="doc-footer">
     <div>MyDiary 학습관리 시스템</div>
     <div class="sign-area">
-      <span>담당 교사: <strong>${TEACHER_NAME}</strong></span>
+      <span>담당 교사: <strong>${teacherName}</strong></span>
       <span class="sign-line"></span> (인)
     </div>
   </div>
@@ -396,6 +398,7 @@ export const generateClassRecordsHtml = (
   const schoolGrade = student?.school_grade ? `(${escapeHtml(student.school_grade)})` : '';
   const safePeriodTitle = escapeHtml(periodTitle);
   const totalCount = records.length;
+  const teacherName = escapeHtml(getTeacherProfile().teacherName);
 
   // 날짜 최신순 정렬
   const sortedRecords = [...records].sort((a, b) =>
@@ -472,7 +475,7 @@ export const generateClassRecordsHtml = (
   <div class="doc-footer" style="margin-top: 32px;">
     <div>MyDiary 학습관리 시스템 | 성장의 기록</div>
     <div class="sign-area">
-      <span>지도 교사: <strong>${TEACHER_NAME}</strong></span>
+      <span>지도 교사: <strong>${teacherName}</strong></span>
       <span class="sign-line"></span> (인)
     </div>
   </div>
@@ -546,7 +549,9 @@ export const generateWeeklyReportHtml = (
 ): string => {
   const startDate = weeklyPlan?.startDate || '2026-09-14';
   const [year, month, day] = startDate.split('-').map(Number);
-  const title = `${year}년 ${month}월 ${day}일 주간의 ${TEACHER_NAME} 업무 보고서`;
+  const teacherName = getTeacherProfile().teacherName;
+  const safeTeacherName = escapeHtml(teacherName);
+  const title = `${year}년 ${month}월 ${day}일 주간의 ${teacherName} 업무 보고서`;
 
   // 요일 날짜 계산 (월: 0 ~ 일: 6)
   const getDayLabel = (offset: number, label: string): string => {
@@ -985,7 +990,7 @@ export const generateWeeklyReportHtml = (
 <body>
   <div class="report-title-container">
     <div class="report-title-text">
-      ${year}년 ${month}월 ${day}일 주간의 <strong>${TEACHER_NAME}</strong> 업무 보고서
+      ${year}년 ${month}월 ${day}일 주간의 <strong>${safeTeacherName}</strong> 업무 보고서
     </div>
   </div>
 
@@ -1091,7 +1096,8 @@ export const printWeeklyReport = async (
   try {
     const startDate = weeklyPlan?.startDate || '2026-09-14';
     const [year, month, day] = startDate.split('-').map(Number);
-    const title = `주간업무보고서_${year}년_${month}월_${day}일_${TEACHER_NAME}`;
+    const teacherName = getTeacherProfile().teacherName;
+    const title = `주간업무보고서_${year}년_${month}월_${day}일_${teacherName}`;
 
     // 워드 템플릿(docs-template.docx) 기반 DOCX Blob 취득 후 HTML 변환
     const docxBlob = await generateWeeklyReportDocxBlob(weeklyPlan);
@@ -1113,7 +1119,8 @@ export const exportWeeklyReportPdf = async (
   try {
     const startDate = weeklyPlan?.startDate || '2026-09-14';
     const [year, month, day] = startDate.split('-').map(Number);
-    const defaultFileName = `주간업무보고서_${year}년_${month}월_${day}일_${TEACHER_NAME}.pdf`;
+    const teacherName = getTeacherProfile().teacherName;
+    const defaultFileName = `주간업무보고서_${year}년_${month}월_${day}일_${teacherName}.pdf`;
 
     // 1. docs-template.docx 기반 완성된 DOCX 바이너리 Blob 취득
     const docxBlob = await generateWeeklyReportDocxBlob(weeklyPlan);
@@ -1121,8 +1128,9 @@ export const exportWeeklyReportPdf = async (
     // 2. docx-preview를 사용하여 워드 원본 규격 그대로 완벽한 HTML 렌더링
     const htmlContent = await renderDocxToHtml(docxBlob, defaultFileName.replace('.pdf', ''));
 
-    if (typeof window !== 'undefined' && window.electronAPI?.exportPdf) {
-      const result = await window.electronAPI.exportPdf(htmlContent, defaultFileName);
+    const bridge = getDesktopBridge();
+    if (bridge.isDesktop) {
+      const result = await bridge.exportPdf(htmlContent, defaultFileName);
       if (result.success) {
         showToast(`PDF 문서가 성공적으로 저장되었습니다. (경로: ${result.filePath})`, 'success');
         return result;

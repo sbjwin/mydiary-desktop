@@ -11,6 +11,8 @@ import { CommandPalette } from './components/CommandPalette';
 import { CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { Database, getTodayDateString } from './database/Database';
 import { getStoredTheme, applyTheme, subscribeSystemTheme } from './theme';
+import { getDesktopBridge } from './platform/desktopBridge';
+import { isImeComposing } from './utils/imeUtils';
 import './styles/app.css';
 import './styles/modern-ui.css';
 import type {
@@ -20,7 +22,7 @@ import type {
   ThemeId,
   ToastType,
 } from './types/domain';
-import type { HelpTab } from './types/electron';
+import type { HelpTab } from './types/desktop';
 
 interface GlobalToastState {
   message: string;
@@ -48,6 +50,10 @@ export function App(): React.ReactElement {
   const [isEditorDirty, setIsEditorDirty] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [selectedStudentManageId, setSelectedStudentManageId] = useState<string | null>(null);
+  const [onboardingModal, setOnboardingModal] = useState<{
+    isOpen: boolean;
+    legacyPath?: string;
+  }>({ isOpen: false });
 
   // 전역 토스트 및 확인 모달 상태 (Electron 네이티브 팝업 포커스 단절 원천 방어)
   const [globalToast, setGlobalToast] = useState<GlobalToastState | null>(null);
@@ -118,8 +124,9 @@ export function App(): React.ReactElement {
 
   // 통합 타이틀바 플랫폼 클래스 동기화
   useEffect(() => {
-    if (window.electronAPI?.hasCustomTitleBar) {
-      const platformClass = `platform-${window.electronAPI.platform || 'win32'}`;
+    const bridge = getDesktopBridge();
+    if (bridge.hasCustomTitleBar) {
+      const platformClass = `platform-${bridge.platform || 'win32'}`;
       document.body.classList.add('has-custom-titlebar', platformClass);
       return () => {
         document.body.classList.remove('has-custom-titlebar', platformClass);
@@ -133,30 +140,58 @@ export function App(): React.ReactElement {
     setCurrentTheme(applied);
   };
 
-  // 초기 실행 시 학생 데이터가 전혀 없는 경우 기본 가이드 학생 생성
+  const createDefaultSampleStudent = async () => {
+    const today = getTodayDateString();
+    await Database.addStudent({
+      name: '김민준',
+      school_grade: '중앙초 3학년',
+      status: 'active',
+      first_enrolled_date: today,
+      payment_type: '지사입금',
+      study_method: '방문지도',
+      mobile_phone: '010-1234-5678',
+      parent_name: '이수진 (모)',
+      parent_mobile_phone: '010-9876-5432',
+      address: '서울시 강남구 테헤란로 123',
+      notes: '수학 개념 이해도가 높으며, 응용 문제 풀이에 적극적임.',
+      default_schedules: [
+        { dayOfWeek: 1, startTime: '14:00', duration: 60, subject: '초등 수학 3-1' },
+        { dayOfWeek: 3, startTime: '14:00', duration: 60, subject: '초등 수학 3-1' },
+      ],
+    });
+  };
+
+  // 초기 실행 시 학생 데이터가 없는 경우 Tauri 온보딩 가드 또는 기본 가이드 학생 생성
   useEffect(() => {
+    const INITIALIZED_KEY = '@mydiary:initialized';
     const initDefaultStudents = async () => {
       try {
         const students = await Database.getAllStudents();
-        if (students.length === 0) {
-          const today = getTodayDateString();
-          await Database.addStudent({
-            name: '김민준',
-            school_grade: '중앙초 3학년',
-            status: 'active',
-            first_enrolled_date: today,
-            payment_type: '지사입금',
-            study_method: '방문지도',
-            mobile_phone: '010-1234-5678',
-            parent_name: '이수진 (모)',
-            parent_mobile_phone: '010-9876-5432',
-            address: '서울시 강남구 테헤란로 123',
-            notes: '수학 개념 이해도가 높으며, 응용 문제 풀이에 적극적임.',
-            default_schedules: [
-              { dayOfWeek: 1, startTime: '14:00', duration: 60, subject: '초등 수학 3-1' },
-              { dayOfWeek: 3, startTime: '14:00', duration: 60, subject: '초등 수학 3-1' },
-            ],
-          });
+        if (students.length > 0) {
+          localStorage.setItem(INITIALIZED_KEY, 'true');
+          return;
+        }
+
+        const bridge = getDesktopBridge();
+        const isInitialized = localStorage.getItem(INITIALIZED_KEY) === 'true';
+
+        if (bridge.runtime === 'tauri' && !isInitialized) {
+          let legacyPath: string | undefined;
+          try {
+            const legacy = await bridge.detectLegacyElectronData?.();
+            if (legacy?.found) {
+              legacyPath = legacy.userDataPath;
+            }
+          } catch {
+            // 레거시 경로 확인 실패 시 온보딩은 정상 진행
+          }
+          setOnboardingModal({ isOpen: true, legacyPath });
+          return;
+        }
+
+        if (!isInitialized) {
+          await createDefaultSampleStudent();
+          localStorage.setItem(INITIALIZED_KEY, 'true');
         }
       } catch (err) {
         console.error('Initial seeding error:', err);
@@ -192,6 +227,8 @@ export function App(): React.ReactElement {
   // F1 및 데스크톱 전역 단축키 (Ctrl+S, Ctrl+N, Ctrl+F, Ctrl+1~4) 리스너 등록
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isImeComposing(e)) return;
+
       if (e.key === 'F1') {
         e.preventDefault();
         setHelpInitialTab('guide');
@@ -230,18 +267,16 @@ export function App(): React.ReactElement {
     };
     window.addEventListener('keydown', handleKeyDown);
 
-    // Electron 상단 도움말 메뉴 클릭 수신
-    let cleanupIpc: (() => void) | null = null;
-    if (window.electronAPI?.onOpenHelp) {
-      cleanupIpc = window.electronAPI.onOpenHelp((tab) => {
-        setHelpInitialTab(tab || 'guide');
-        setHelpModalOpen(true);
-      });
-    }
+    // 데스크톱 상단 도움말 메뉴 클릭 수신
+    const bridge = getDesktopBridge();
+    const cleanupIpc = bridge.onOpenHelp((tab) => {
+      setHelpInitialTab(tab || 'guide');
+      setHelpModalOpen(true);
+    });
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      if (cleanupIpc) cleanupIpc();
+      cleanupIpc();
     };
   }, [activeTab, isEditorDirty]);
 
@@ -312,6 +347,60 @@ export function App(): React.ReactElement {
         onClose={() => setHelpModalOpen(false)}
         initialTab={helpInitialTab}
       />
+
+      {/* Tauri 최초 기동 온보딩 모달 (기존 Electron 데이터 보호 및 복원 안내) */}
+      {onboardingModal.isOpen && (
+        <div className="confirm-modal-overlay">
+          <div
+            className="confirm-modal-container type-primary"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tauri-onboarding-title"
+          >
+            <div className="confirm-modal-header">
+              <div className="confirm-title-group">
+                <Info size={24} className="confirm-icon text-primary" />
+                <h3 id="tauri-onboarding-title" className="confirm-modal-title">
+                  MyDiary Desktop 시작하기
+                </h3>
+              </div>
+            </div>
+            <div className="confirm-modal-body">
+              <p>기존 기록을 안전하게 이어서 사용하려면 복원 방식을 선택해 주세요.</p>
+              {onboardingModal.legacyPath && (
+                <p className="confirm-note">
+                  ※ 기존 Electron 버전 데이터 폴더가 감지되었습니다 ({onboardingModal.legacyPath}).
+                  클라우드 또는 이전 버전에서 내보낸 JSON 백업으로 100% 복원할 수 있습니다.
+                </p>
+              )}
+            </div>
+            <div className="confirm-modal-footer" style={{ flexWrap: 'wrap', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  localStorage.setItem('@mydiary:initialized', 'true');
+                  setOnboardingModal({ isOpen: false });
+                  setActiveTab('backup');
+                }}
+              >
+                Google Drive / JSON 백업 복원
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={async () => {
+                  await createDefaultSampleStudent();
+                  localStorage.setItem('@mydiary:initialized', 'true');
+                  setOnboardingModal({ isOpen: false });
+                }}
+              >
+                새로 시작 (샘플 학생 생성)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 전역 인앱 확인 및 알림 모달 (Electron 네이티브 OS 팝업 포커스 단절 원천 방지) */}
       <ConfirmModal

@@ -1,14 +1,12 @@
 import JSZip from 'jszip';
 import { formatPhoneInfo } from '../utils/phoneUtils.ts';
 import { escapeXml, saveOrDownloadFile } from '../utils/fileUtils.ts';
+import { getTeacherProfile } from '../utils/profileUtils.ts';
 import { showToast } from '../utils/dialog.ts';
 import type { ScheduleItem, WeeklyPlan } from '../types/domain.ts';
-import type { SaveFileResult } from '../types/electron.ts';
+import type { SaveFileResult } from '../types/desktop.ts';
 
 export { escapeXml };
-
-// 개발자 정보 지침 준수: Sung Baekjin (성백진)
-const TEACHER_NAME = '성백진';
 
 // 데스크톱 / 웹 공통 DOCX 파일 저장 헬퍼
 const saveOrDownloadDocx = async (
@@ -683,7 +681,7 @@ export const buildWeeklyPlanDocxXml = (weeklyPlan: WeeklyPlan | null | undefined
           <w:spacing w:val="-3"/>
           <w:sz w:val="26"/>
         </w:rPr>
-        <w:t>${TEACHER_NAME}</w:t>
+        <w:t>${escapeXml(getTeacherProfile().teacherName)}</w:t>
       </w:r>
       <w:r>
         <w:rPr>
@@ -747,10 +745,10 @@ const tryLoadTemplateZip = async (): Promise<JSZip | null> => {
   try {
     if (typeof window !== 'undefined') {
       const templateUrls = [
+        window.location ? new URL('./templates/docs-template.docx', window.location.href).href : null,
         './templates/docs-template.docx',
         '/templates/docs-template.docx',
         'templates/docs-template.docx',
-        window.location ? new URL('templates/docs-template.docx', window.location.href).href : null,
       ].filter((u): u is string => Boolean(u));
 
       for (const url of templateUrls) {
@@ -764,6 +762,7 @@ const tryLoadTemplateZip = async (): Promise<JSZip | null> => {
           // 다음 경로 시도
         }
       }
+      console.warn('[DocxExportService] docs-template.docx 템플릿을 불러오지 못해 자체 ZIP 조립으로 폴백합니다.');
     }
   } catch (err) {
     console.warn('템플릿 파일 fetch 실패, 자체 ZIP 조립으로 전환:', err);
@@ -880,7 +879,8 @@ export const shareWeeklyReportDocx = async (
   try {
     const startDate = weeklyPlan?.startDate || '2026-09-14';
     const [year, month, day] = startDate.split('-').map(Number);
-    const fileName = `주간업무보고서_${year}년_${month}월_${day}일_${TEACHER_NAME}.docx`;
+    const teacherName = getTeacherProfile().teacherName;
+    const fileName = `주간업무보고서_${year}년_${month}월_${day}일_${teacherName}.docx`;
 
     const zip = await buildWeeklyReportDocxZip(weeklyPlan);
 

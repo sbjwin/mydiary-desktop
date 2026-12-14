@@ -3,7 +3,8 @@
  */
 
 import { showToast } from './dialog.ts';
-import type { FileFilterType, SaveFileResult } from '../types/electron.ts';
+import { getDesktopBridge } from '../platform/desktopBridge.ts';
+import type { FileFilterType, SaveFileResult } from '../types/desktop.ts';
 
 export interface SaveOrDownloadOptions {
   defaultFileName: string;
@@ -49,10 +50,11 @@ export const saveOrDownloadFile = async ({
   mimeType = 'application/octet-stream',
   successMessage,
 }: SaveOrDownloadOptions): Promise<SaveFileResult> => {
-  // 1. Electron 환경: IPC save-file-dialog 호출
-  if (typeof window !== 'undefined' && window.electronAPI && window.electronAPI.saveFile) {
+  // 1. 데스크톱 환경: DesktopBridge saveFile 호출
+  const bridge = getDesktopBridge();
+  if (bridge.isDesktop) {
     try {
-      const result = await window.electronAPI.saveFile(defaultFileName, base64Data, filterType);
+      const result = await bridge.saveFile(defaultFileName, base64Data, filterType);
       if (result.success) {
         const msg = successMessage || `파일이 성공적으로 저장되었습니다. (저장 경로: ${result.filePath})`;
         showToast(msg, 'success');
@@ -63,7 +65,7 @@ export const saveOrDownloadFile = async ({
       }
       return result;
     } catch (err) {
-      console.warn('Native electron saveFile failed, fallback to browser download:', err);
+      console.warn('Native desktop saveFile failed, fallback to browser download:', err);
     }
   }
 
