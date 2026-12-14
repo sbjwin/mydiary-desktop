@@ -23,7 +23,7 @@ pub fn run() {
     #[cfg(not(target_os = "linux"))]
     let builder = builder.plugin(tauri_plugin_decorum::init());
 
-    builder
+    let app = builder
         .invoke_handler(tauri::generate_handler![
             commands::file::save_file_dialog,
             commands::auth::google_auth_login,
@@ -37,9 +37,16 @@ pub fn run() {
             commands::system::focus_window,
             commands::system::app_restart,
             commands::system::detect_legacy_electron_data,
-            commands::pdf::poc_render_pdf,
+            commands::pdf::render_weekly_report_pdf,
+            commands::pdf::render_student_profile_pdf,
+            commands::pdf::render_class_records_pdf,
+            commands::pdf::export_weekly_report_pdf,
+            commands::pdf::export_student_profile_pdf,
+            commands::pdf::export_class_records_pdf,
+            commands::pdf::open_temp_pdf,
         ])
         .setup(|app| {
+            commands::pdf::cleanup_temp_print_dir(app.handle());
             menu::install(app)?;
 
             if let Some(main_win) = app.get_webview_window("main") {
@@ -55,6 +62,12 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("MyDiary 실행 중 치명적 오류");
+        .build(tauri::generate_context!())
+        .expect("MyDiary 초기화 중 치명적 오류");
+
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            commands::pdf::cleanup_temp_print_dir(app_handle);
+        }
+    });
 }

@@ -1,5 +1,6 @@
 import type {
   CancelGoogleLoginResult,
+  ClassRecordsPdfDto,
   DesktopBridge,
   DriveDownloadResult,
   DriveUploadResult,
@@ -8,9 +9,13 @@ import type {
   GoogleRefreshResult,
   HelpTab,
   LegacyElectronDataInfo,
+  OpenTempPdfRequest,
+  RenderPdfBytesResult,
   RepairGoogleAuthResult,
   SaveFileResult,
   SimpleIpcResult,
+  StudentProfilePdfDto,
+  WeeklyReportPdfDto,
 } from '../types/desktop.ts';
 
 export const isTauriRuntime = (): boolean =>
@@ -72,6 +77,20 @@ export const createTauriBridge = (): DesktopBridge => {
       invokeCommand<DriveUploadResult>('drive_upload_backup', { accessToken, backupJson }),
     detectLegacyElectronData: () =>
       invokeCommand<LegacyElectronDataInfo>('detect_legacy_electron_data'),
+    renderWeeklyReportPdf: (dto: WeeklyReportPdfDto) =>
+      invokeCommand<RenderPdfBytesResult>('render_weekly_report_pdf', { dto }),
+    renderStudentProfilePdf: (dto: StudentProfilePdfDto) =>
+      invokeCommand<RenderPdfBytesResult>('render_student_profile_pdf', { dto }),
+    renderClassRecordsPdf: (dto: ClassRecordsPdfDto) =>
+      invokeCommand<RenderPdfBytesResult>('render_class_records_pdf', { dto }),
+    exportWeeklyReportPdfNative: (dto: WeeklyReportPdfDto, defaultFileName: string) =>
+      invokeCommand<SaveFileResult>('export_weekly_report_pdf', { dto, defaultFileName }),
+    exportStudentProfilePdfNative: (dto: StudentProfilePdfDto, defaultFileName: string) =>
+      invokeCommand<SaveFileResult>('export_student_profile_pdf', { dto, defaultFileName }),
+    exportClassRecordsPdfNative: (dto: ClassRecordsPdfDto, defaultFileName: string) =>
+      invokeCommand<SaveFileResult>('export_class_records_pdf', { dto, defaultFileName }),
+    openTempPdf: (request: OpenTempPdfRequest) =>
+      invokeCommand<SimpleIpcResult>('open_temp_pdf', { request }),
     onOpenHelp: (callback: (tab: HelpTab) => void) => {
       let disposed = false;
       let unlistenFn: (() => void) | null = null;

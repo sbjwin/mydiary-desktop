@@ -4050,3 +4050,98 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+
+/* 인앱 PDF 미리보기 모달 (pdfjs-dist) */
+.pdf-preview-modal-card {
+  width: min(940px, 94vw);
+  height: min(88vh, 920px);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pdf-preview-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-card);
+}
+
+.pdf-preview-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-main);
+}
+
+.pdf-preview-title-group h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdf-preview-page-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--status-info-bg);
+  color: var(--status-info-text);
+  white-space: nowrap;
+}
+
+.pdf-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pdf-preview-modal-body {
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
+  background-color: var(--bg-main);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.pdf-preview-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.pdf-preview-canvas {
+  background-color: #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+}
+
+.pdf-preview-status {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: 24px 0;
+}
+
+.pdf-preview-error {
+  color: #ef4444;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 24px 0;
+}

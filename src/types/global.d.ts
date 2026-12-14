@@ -12,6 +12,11 @@ declare global {
     'mydiary:shortcut-save': CustomEvent<void>;
     'mydiary:shortcut-new': CustomEvent<void>;
     'mydiary:shortcut-search': CustomEvent<void>;
+    'mydiary:pdf-preview': CustomEvent<{
+      title: string;
+      defaultFileName: string;
+      base64Pdf: string;
+    }>;
   }
 
   interface ImportMetaEnv {

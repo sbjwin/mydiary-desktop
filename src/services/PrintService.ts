@@ -12,7 +12,135 @@ import type {
   ScheduleItem,
   WeeklyPlan,
 } from '../types/domain.ts';
-import type { SaveFileResult, SimpleIpcResult } from '../types/desktop.ts';
+import type {
+  ClassRecordsPdfDto,
+  SaveFileResult,
+  SimpleIpcResult,
+  StudentProfilePdfDto,
+  WeeklyReportPdfDto,
+} from '../types/desktop.ts';
+
+const openInAppPdfPreview = (title: string, defaultFileName: string, base64Pdf: string): void => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('mydiary:pdf-preview', {
+        detail: { title, defaultFileName, base64Pdf },
+      })
+    );
+  }
+};
+
+export const buildStudentProfilePdfDto = (
+  student: RawStudent | null | undefined
+): StudentProfilePdfDto => {
+  const isPaused = student?.status === 'paused';
+  const statusLabel = isPaused ? '휴회' : `${student?.current_term_number || 1}차 수강중`;
+  const enrolledDate = student?.first_enrolled_date || student?.start_date || '-';
+  const terms = Array.isArray(student?.terms) ? student.terms : [];
+
+  return {
+    printedDate: getFormattedToday(),
+    teacherName: getTeacherProfile().teacherName,
+    name: student?.name || '무명',
+    schoolGrade: student?.school_grade || '-',
+    statusLabel,
+    isPaused,
+    enrolledDate,
+    residentNumber: student?.resident_number || '-',
+    studyMethod: student?.study_method || '미지정',
+    mobilePhone: student?.mobile_phone || '-',
+    phoneNumber: student?.phone_number || '-',
+    email: student?.email || '-',
+    address: student?.address || '-',
+    parentName: student?.parent_name || '-',
+    parentMobilePhone: student?.parent_mobile_phone || '-',
+    notes: student?.notes || '(등록된 특이사항이나 메모가 없습니다.)',
+    terms: terms.map((t, idx) => ({
+      termNumber: t.term_number || idx + 1,
+      startDate: t.start_date || '-',
+      endDate: t.end_date || '진행중',
+      status: t.status || 'active',
+      reason: t.reason || '-',
+    })),
+  };
+};
+
+export const buildClassRecordsPdfDto = (
+  student: RawStudent | null | undefined,
+  records: ClassRecord[] = [],
+  periodTitle = '전체 기간'
+): ClassRecordsPdfDto => {
+  const sortedRecords = [...records].sort((a, b) =>
+    (b.class_date || '').localeCompare(a.class_date || '')
+  );
+  const totalCount = sortedRecords.length;
+
+  return {
+    teacherName: getTeacherProfile().teacherName,
+    studentName: student?.name || '학생',
+    schoolGrade: student?.school_grade ? `(${student.school_grade})` : '',
+    periodTitle,
+    totalCount,
+    records: sortedRecords.map((r, index) => ({
+      roundNumber: totalCount - index,
+      classDate: r.class_date || '-',
+      classTime: formatDisplayTime(r.class_time),
+      course: r.course || '-',
+      content: r.content || '-',
+    })),
+  };
+};
+
+export const buildWeeklyReportPdfDto = (
+  weeklyPlan: WeeklyPlan | null | undefined
+): WeeklyReportPdfDto => {
+  const startDate = weeklyPlan?.startDate || '2026-09-14';
+  const [year, month, day] = startDate.split('-').map(Number);
+  const teacherName = getTeacherProfile().teacherName;
+  const title = `${year}년 ${month}월 ${day}일 주간의 ${teacherName} 업무 보고서`;
+
+  const dayNames = ['월', '화', '수', '목', '금', '토'];
+  const dayLabels = dayNames.map((label, offset) => {
+    const d = new Date(year, month - 1, day + offset);
+    return `${label} (${d.getMonth() + 1}/${d.getDate()})`;
+  });
+  const sunDate = new Date(year, month - 1, day + 6);
+  const sundayLabel = `■ 일요일 (${sunDate.getMonth() + 1}/${sunDate.getDate()}) 시간표`;
+
+  const parseNoteLines = (raw: string | undefined, fallback: string): string[] =>
+    (raw || fallback || '')
+      .trim()
+      .split('\n')
+      .map((l) => l.replace(/^[#•\-*]\s*/, '').trim())
+      .filter(Boolean);
+
+  const scheduleItems = (weeklyPlan?.scheduleItems || []).map((item) => ({
+    dayOfWeek: Number(item.dayOfWeek) || 1,
+    startTime: item.startTime || '',
+    studentName: item.studentName || '',
+    subject: item.subject || '',
+    address: item.address || '',
+    phoneLines: formatPhoneInfo(item.phoneInfo || '')
+      .split('\n')
+      .map((p) => p.trim())
+      .filter(Boolean),
+    statusNote: item.statusNote
+      ? item.statusNote.replace(/^※\s*=>\s*|^=>\s*/, '').trim()
+      : '',
+  }));
+
+  return {
+    startDate,
+    title,
+    teacherName,
+    dayLabels,
+    sundayLabel,
+    mainNotes: parseNoteLines(weeklyPlan?.mainNotes, '개학 후 시간변동 체크\n마감보고서 제출'),
+    prevAbsentNotes: parseNoteLines(weeklyPlan?.prevAbsentNotes, '개인사정 결석'),
+    specialNotes: parseNoteLines(weeklyPlan?.specialNotes, '공지사항 확인'),
+    scheduleItems,
+  };
+};
 
 // 데스크톱 / 웹 표준 인쇄 헬퍼 (인쇄 및 PDF 저장 시 파일명 동기화)
 const executePrintOrPdf = async (
@@ -491,8 +619,22 @@ export const printStudentProfile = async (
   student: RawStudent | null | undefined
 ): Promise<void> => {
   try {
-    const html = generateStudentProfileHtml(student);
     const title = `${student?.name || '학생'}_학생기록카드`;
+    const bridge = getDesktopBridge();
+    if (bridge.renderStudentProfilePdf) {
+      const dto = buildStudentProfilePdfDto(student);
+      const res = await bridge.renderStudentProfilePdf(dto);
+      if (res.success && res.base64Pdf) {
+        openInAppPdfPreview(title, `${title}.pdf`, res.base64Pdf);
+        return;
+      }
+      if (res.error) {
+        showToast('학생 정보 PDF 생성 오류: ' + res.error, 'error');
+        return;
+      }
+    }
+
+    const html = generateStudentProfileHtml(student);
     await executePrintOrPdf(html, title);
   } catch (error) {
     console.error('Failed to print student profile:', error);
@@ -519,8 +661,22 @@ export const printClassRecords = async (
   periodTitle = '전체 기간'
 ): Promise<void> => {
   try {
-    const html = generateClassRecordsHtml(student, records, periodTitle);
     const title = `${student?.name || '학생'}_수업일지`;
+    const bridge = getDesktopBridge();
+    if (bridge.renderClassRecordsPdf) {
+      const dto = buildClassRecordsPdfDto(student, records, periodTitle);
+      const res = await bridge.renderClassRecordsPdf(dto);
+      if (res.success && res.base64Pdf) {
+        openInAppPdfPreview(title, `${title}.pdf`, res.base64Pdf);
+        return;
+      }
+      if (res.error) {
+        showToast('수업 일지 PDF 생성 오류: ' + res.error, 'error');
+        return;
+      }
+    }
+
+    const html = generateClassRecordsHtml(student, records, periodTitle);
     await executePrintOrPdf(html, title);
   } catch (error) {
     console.error('Failed to print class records:', error);
@@ -1099,6 +1255,20 @@ export const printWeeklyReport = async (
     const teacherName = getTeacherProfile().teacherName;
     const title = `주간업무보고서_${year}년_${month}월_${day}일_${teacherName}`;
 
+    const bridge = getDesktopBridge();
+    if (bridge.renderWeeklyReportPdf) {
+      const dto = buildWeeklyReportPdfDto(weeklyPlan);
+      const res = await bridge.renderWeeklyReportPdf(dto);
+      if (res.success && res.base64Pdf) {
+        openInAppPdfPreview(title, `${title}.pdf`, res.base64Pdf);
+        return;
+      }
+      if (res.error) {
+        showToast('주간 업무 보고서 PDF 생성 오류: ' + res.error, 'error');
+        return;
+      }
+    }
+
     // 워드 템플릿(docs-template.docx) 기반 DOCX Blob 취득 후 HTML 변환
     const docxBlob = await generateWeeklyReportDocxBlob(weeklyPlan);
     const html = await renderDocxToHtml(docxBlob, title);
@@ -1122,13 +1292,26 @@ export const exportWeeklyReportPdf = async (
     const teacherName = getTeacherProfile().teacherName;
     const defaultFileName = `주간업무보고서_${year}년_${month}월_${day}일_${teacherName}.pdf`;
 
+    const bridge = getDesktopBridge();
+    if (bridge.exportWeeklyReportPdfNative) {
+      const dto = buildWeeklyReportPdfDto(weeklyPlan);
+      const result = await bridge.exportWeeklyReportPdfNative(dto, defaultFileName);
+      if (result.success) {
+        showToast(`PDF 문서가 성공적으로 저장되었습니다. (경로: ${result.filePath})`, 'success');
+        return result;
+      } else if (!result.canceled) {
+        showToast(`PDF 저장 중 오류 발생: ${result.error}`, 'error');
+        return result;
+      }
+      return result;
+    }
+
     // 1. docs-template.docx 기반 완성된 DOCX 바이너리 Blob 취득
     const docxBlob = await generateWeeklyReportDocxBlob(weeklyPlan);
 
     // 2. docx-preview를 사용하여 워드 원본 규격 그대로 완벽한 HTML 렌더링
     const htmlContent = await renderDocxToHtml(docxBlob, defaultFileName.replace('.pdf', ''));
 
-    const bridge = getDesktopBridge();
     if (bridge.isDesktop) {
       const result = await bridge.exportPdf(htmlContent, defaultFileName);
       if (result.success) {

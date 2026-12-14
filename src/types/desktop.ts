@@ -96,6 +96,85 @@ export interface LegacyElectronDataInfo {
   userDataPath?: string;
 }
 
+export interface WeeklyScheduleCardDto {
+  dayOfWeek: number;
+  startTime: string;
+  studentName: string;
+  subject: string;
+  address: string;
+  phoneLines: string[];
+  statusNote: string;
+}
+
+export interface WeeklyReportPdfDto {
+  startDate: string;
+  title: string;
+  teacherName: string;
+  dayLabels: string[];
+  sundayLabel: string;
+  mainNotes: string[];
+  prevAbsentNotes: string[];
+  specialNotes: string[];
+  scheduleItems: WeeklyScheduleCardDto[];
+}
+
+export interface StudentTermDto {
+  termNumber: number;
+  startDate: string;
+  endDate: string;
+  status: string;
+  reason: string;
+}
+
+export interface StudentProfilePdfDto {
+  printedDate: string;
+  teacherName: string;
+  name: string;
+  schoolGrade: string;
+  statusLabel: string;
+  isPaused: boolean;
+  enrolledDate: string;
+  residentNumber: string;
+  studyMethod: string;
+  mobilePhone: string;
+  phoneNumber: string;
+  email: string;
+  address: string;
+  parentName: string;
+  parentMobilePhone: string;
+  notes: string;
+  terms: StudentTermDto[];
+}
+
+export interface ClassRecordItemDto {
+  roundNumber: number;
+  classDate: string;
+  classTime: string;
+  course: string;
+  content: string;
+}
+
+export interface ClassRecordsPdfDto {
+  teacherName: string;
+  studentName: string;
+  schoolGrade: string;
+  periodTitle: string;
+  totalCount: number;
+  records: ClassRecordItemDto[];
+}
+
+export interface RenderPdfBytesResult {
+  success: boolean;
+  base64Pdf?: string;
+  pageCount?: number;
+  error?: string;
+}
+
+export interface OpenTempPdfRequest {
+  defaultFileName: string;
+  base64Pdf: string;
+}
+
 export interface DesktopBridge {
   runtime: DesktopRuntimeKind;
   isDesktop: boolean;
@@ -122,4 +201,20 @@ export interface DesktopBridge {
   driveDownloadBackup?: (accessToken: string) => Promise<DriveDownloadResult>;
   driveUploadBackup?: (accessToken: string, backupJson: string) => Promise<DriveUploadResult>;
   detectLegacyElectronData?: () => Promise<LegacyElectronDataInfo>;
+  renderWeeklyReportPdf?: (dto: WeeklyReportPdfDto) => Promise<RenderPdfBytesResult>;
+  renderStudentProfilePdf?: (dto: StudentProfilePdfDto) => Promise<RenderPdfBytesResult>;
+  renderClassRecordsPdf?: (dto: ClassRecordsPdfDto) => Promise<RenderPdfBytesResult>;
+  exportWeeklyReportPdfNative?: (
+    dto: WeeklyReportPdfDto,
+    defaultFileName: string
+  ) => Promise<SaveFileResult>;
+  exportStudentProfilePdfNative?: (
+    dto: StudentProfilePdfDto,
+    defaultFileName: string
+  ) => Promise<SaveFileResult>;
+  exportClassRecordsPdfNative?: (
+    dto: ClassRecordsPdfDto,
+    defaultFileName: string
+  ) => Promise<SaveFileResult>;
+  openTempPdf?: (request: OpenTempPdfRequest) => Promise<SimpleIpcResult>;
 }

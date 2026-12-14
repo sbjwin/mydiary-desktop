@@ -172,6 +172,104 @@ pub struct LegacyElectronDataInfo {
     pub user_data_path: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WeeklyScheduleCardDto {
+    pub day_of_week: u8,
+    pub start_time: String,
+    pub student_name: String,
+    pub subject: String,
+    pub address: String,
+    pub phone_lines: Vec<String>,
+    pub status_note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WeeklyReportPdfDto {
+    pub start_date: String,
+    pub title: String,
+    pub teacher_name: String,
+    pub day_labels: Vec<String>,
+    pub sunday_label: String,
+    pub main_notes: Vec<String>,
+    pub prev_absent_notes: Vec<String>,
+    pub special_notes: Vec<String>,
+    pub schedule_items: Vec<WeeklyScheduleCardDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentTermDto {
+    pub term_number: u32,
+    pub start_date: String,
+    pub end_date: String,
+    pub status: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentProfilePdfDto {
+    pub printed_date: String,
+    pub teacher_name: String,
+    pub name: String,
+    pub school_grade: String,
+    pub status_label: String,
+    pub is_paused: bool,
+    pub enrolled_date: String,
+    pub resident_number: String,
+    pub study_method: String,
+    pub mobile_phone: String,
+    pub phone_number: String,
+    pub email: String,
+    pub address: String,
+    pub parent_name: String,
+    pub parent_mobile_phone: String,
+    pub notes: String,
+    pub terms: Vec<StudentTermDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClassRecordItemDto {
+    pub round_number: usize,
+    pub class_date: String,
+    pub class_time: String,
+    pub course: String,
+    pub content: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClassRecordsPdfDto {
+    pub teacher_name: String,
+    pub student_name: String,
+    pub school_grade: String,
+    pub period_title: String,
+    pub total_count: usize,
+    pub records: Vec<ClassRecordItemDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RenderPdfBytesResult {
+    pub success: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base64_pdf: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenTempPdfRequest {
+    pub default_file_name: String,
+    pub base64_pdf: String,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

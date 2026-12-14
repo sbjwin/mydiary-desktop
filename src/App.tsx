@@ -6,6 +6,7 @@ import { StudentManageTab } from './components/StudentManageTab';
 import { BackupSettingTab } from './components/BackupSettingTab';
 import { HelpModal } from './components/HelpModal';
 import { ConfirmModal } from './components/ConfirmModal';
+import { PdfPreviewModal } from './components/PdfPreviewModal';
 import { TabErrorBoundary } from './components/TabErrorBoundary';
 import { CommandPalette } from './components/CommandPalette';
 import { CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
@@ -54,6 +55,17 @@ export function App(): React.ReactElement {
     isOpen: boolean;
     legacyPath?: string;
   }>({ isOpen: false });
+  const [pdfPreview, setPdfPreview] = useState<{
+    isOpen: boolean;
+    title: string;
+    defaultFileName: string;
+    base64Pdf: string;
+  }>({
+    isOpen: false,
+    title: '',
+    defaultFileName: 'document.pdf',
+    base64Pdf: '',
+  });
 
   // 전역 토스트 및 확인 모달 상태 (Electron 네이티브 팝업 포커스 단절 원천 방어)
   const [globalToast, setGlobalToast] = useState<GlobalToastState | null>(null);
@@ -106,12 +118,25 @@ export function App(): React.ReactElement {
       });
     };
 
+    const handlePdfPreviewEvent = (e: WindowEventMap['mydiary:pdf-preview']) => {
+      const { title, defaultFileName, base64Pdf } = e.detail || {};
+      if (!base64Pdf) return;
+      setPdfPreview({
+        isOpen: true,
+        title: title || 'PDF 미리보기',
+        defaultFileName: defaultFileName || 'document.pdf',
+        base64Pdf,
+      });
+    };
+
     window.addEventListener('mydiary:toast', handleToastEvent);
     window.addEventListener('mydiary:confirm', handleConfirmEvent);
+    window.addEventListener('mydiary:pdf-preview', handlePdfPreviewEvent);
 
     return () => {
       window.removeEventListener('mydiary:toast', handleToastEvent);
       window.removeEventListener('mydiary:confirm', handleConfirmEvent);
+      window.removeEventListener('mydiary:pdf-preview', handlePdfPreviewEvent);
       if (toastTimer) clearTimeout(toastTimer);
     };
   }, []);
@@ -346,6 +371,15 @@ export function App(): React.ReactElement {
         isOpen={helpModalOpen}
         onClose={() => setHelpModalOpen(false)}
         initialTab={helpInitialTab}
+      />
+
+      {/* 인앱 PDF 미리보기 모달 (pdfjs-dist 메모리 렌더링, 0% 디스크 잔류) */}
+      <PdfPreviewModal
+        isOpen={pdfPreview.isOpen}
+        title={pdfPreview.title}
+        defaultFileName={pdfPreview.defaultFileName}
+        base64Pdf={pdfPreview.base64Pdf}
+        onClose={() => setPdfPreview((prev) => ({ ...prev, isOpen: false, base64Pdf: '' }))}
       />
 
       {/* Tauri 최초 기동 온보딩 모달 (기존 Electron 데이터 보호 및 복원 안내) */}

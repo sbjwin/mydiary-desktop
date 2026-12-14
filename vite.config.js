@@ -16,6 +16,7 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom'],
           'vendor-icons': ['lucide-react'],
           'vendor-docs': ['jszip', 'docx-preview'],
+          'vendor-pdf': ['pdfjs-dist'],
         },
       },
     },
