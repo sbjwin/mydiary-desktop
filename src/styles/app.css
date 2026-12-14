@@ -22,7 +22,7 @@
   flex-shrink: 0;
 }
 
-body.has-custom-titlebar .app-header {
+body.has-custom-titlebar.runtime-electron .app-header {
   -webkit-app-region: drag;
 }
 
@@ -75,13 +75,13 @@ body.has-custom-titlebar.platform-darwin .app-header {
   color: #ffffff;
 }
 
-body.has-custom-titlebar .app-header button,
-body.has-custom-titlebar .app-header input,
-body.has-custom-titlebar .app-header .header-nav,
-body.has-custom-titlebar .app-header .header-actions,
-body.has-custom-titlebar .app-header .user-profile-badge,
-body.has-custom-titlebar .app-header .theme-popover-dropdown,
-body.has-custom-titlebar .app-header .profile-popover-dropdown {
+body.has-custom-titlebar.runtime-electron .app-header button,
+body.has-custom-titlebar.runtime-electron .app-header input,
+body.has-custom-titlebar.runtime-electron .app-header .header-nav,
+body.has-custom-titlebar.runtime-electron .app-header .header-actions,
+body.has-custom-titlebar.runtime-electron .app-header .user-profile-badge,
+body.has-custom-titlebar.runtime-electron .app-header .theme-popover-dropdown,
+body.has-custom-titlebar.runtime-electron .app-header .profile-popover-dropdown {
   -webkit-app-region: no-drag;
 }
 

@@ -117,3 +117,47 @@ jobs:
       - name: "[Linux] 패키징 검증 (.AppImage, .deb)"
         if: runner.os == 'Linux'
         run: npm run package:linux
+
+  # 3. Tauri v2 Rust 백엔드 컴파일 · Clippy · 단위 테스트 검증
+  tauri-rust-check:
+    name: Tauri Rust Check (Ubuntu 22.04)
+    needs: quality-gate
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Node.js 설정 (v24)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: 의존성 설치 (Pretendard OTF 등 참조용)
+        run: npm ci
+
+      - name: Tauri Linux 시스템 패키지 설치
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf build-essential libssl-dev
+
+      - name: Rust 툴체인 및 캐시 설정
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cargo 캐시
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 프런트엔드 빌드 (tauri-build frontendDist 준비)
+        run: npm run build
+
+      - name: Rust 포맷 · Clippy · 단위 테스트
+        working-directory: src-tauri
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test

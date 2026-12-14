@@ -16,9 +16,13 @@
     "package:win": "node scripts/verify-package-env.cjs && vite build && electron-builder --win --publish never",
     "package:mac": "node scripts/verify-package-env.cjs && vite build && electron-builder --mac --publish never",
     "package:linux": "node scripts/verify-package-env.cjs && vite build && electron-builder --linux --publish never",
+    "package:tauri:win": "node scripts/verify-package-env.cjs && tauri build",
+    "package:tauri:mac": "node scripts/verify-package-env.cjs && tauri build --target universal-apple-darwin",
+    "package:tauri:linux": "node scripts/verify-package-env.cjs && tauri build",
     "cert:setup": "node scripts/setup-code-signing.cjs",
     "sync-version": "node scripts/sync-readme-version.js",
     "capture:guides": "vite build && electron scripts/capture-guide-screenshots.cjs",
+    "capture:guides:playwright": "vite build && node scripts/capture-guide-screenshots-playwright.cjs",
     "audit": "node scripts/run-code-audit.cjs",
     "git:pr": "node scripts/git-achievement.js pr",
     "git:commit": "node scripts/git-achievement.js direct"

@@ -123,6 +123,7 @@ const filesToCheckVersion = [
   { file: 'src/components/HelpModal.tsx', regex: new RegExp(`v${currentVersion}`) },
   { file: 'src/components/BackupSettingTab.tsx', regex: new RegExp(`v${currentVersion}`) },
   { file: 'src/services/GoogleDriveService.ts', regex: new RegExp(`version:\\s*['"]${currentVersion}['"]`) },
+  { file: 'src-tauri/Cargo.toml', regex: new RegExp(`\\[package\\][\\s\\S]*?^version\\s*=\\s*"${currentVersion}"`, 'm') },
 ];
 
 for (const check of filesToCheckVersion) {
@@ -270,6 +271,63 @@ for (const file of allSrcFiles) {
 }
 if (bridgeViolations === 0) {
   logPass('모든 소비처가 getDesktopBridge() 단일 진입점만 사용함');
+}
+
+// 13. Tauri v2 아키텍처 무결성 검사 (스토리지·보안·DnD·Mock·레거시 보호)
+logHeader('13. Tauri v2 아키텍처 무결성 검사');
+const tauriConfPath = path.join(rootDir, 'src-tauri', 'tauri.conf.json');
+const tauriCapPath = path.join(rootDir, 'src-tauri', 'capabilities', 'main.json');
+const cargoTomlPath = path.join(rootDir, 'src-tauri', 'Cargo.toml');
+const rustEnvPath = path.join(rootDir, 'src-tauri', 'src', 'commands', 'env.rs');
+const rustSysPath = path.join(rootDir, 'src-tauri', 'src', 'commands', 'system.rs');
+
+if (fs.existsSync(tauriConfPath)) {
+  const tauriConf = JSON.parse(fs.readFileSync(tauriConfPath, 'utf8'));
+  const mainWin = (tauriConf.app?.windows || [])[0] || {};
+  if (tauriConf.identifier === 'com.sbjwin.mydiary.desktop') {
+    logPass('tauri.conf.json identifier 고정 일치 (com.sbjwin.mydiary.desktop)');
+  } else {
+    logFail('tauri.conf.json identifier가 com.sbjwin.mydiary.desktop가 아님 (로컬 캐시 분리 위험)');
+  }
+  if (mainWin.useHttpsScheme === false && mainWin.dragDropEnabled === false && mainWin.visible === false && Number(mainWin.minWidth) <= 860) {
+    logPass('tauri.conf.json 창 설정 검증 통과 (useHttpsScheme:false, dragDropEnabled:false, visible:false, minWidth<=860)');
+  } else {
+    logFail('tauri.conf.json 창 설정 누락 또는 오설정 (useHttpsScheme/dragDropEnabled/visible/minWidth)');
+  }
+} else {
+  logFail('src-tauri/tauri.conf.json 파일 누락');
+}
+
+if (fs.existsSync(tauriCapPath)) {
+  const capText = fs.readFileSync(tauriCapPath, 'utf8');
+  if (capText.includes('fs:') || capText.includes('http:') || capText.includes('opener:')) {
+    logFail('capabilities/main.json에 fs:/http:/opener: 권한 직접 노출 감지됨');
+  } else {
+    logPass('capabilities/main.json 최소 권한 원칙(fs/http/opener 미노출) 준수');
+  }
+} else {
+  logFail('src-tauri/capabilities/main.json 파일 누락');
+}
+
+if (fs.existsSync(cargoTomlPath)) {
+  const cargoText = fs.readFileSync(cargoTomlPath, 'utf8');
+  if (cargoText.includes('tauri-plugin-single-instance') && cargoText.includes('tauri-plugin-window-state') && cargoText.includes('typst')) {
+    logPass('Cargo.toml 필수 런타임 플러그인(single-instance, window-state, typst) 정상 등록됨');
+  } else {
+    logFail('Cargo.toml에 single-instance / window-state / typst 중 누락된 의존성 있음');
+  }
+}
+
+if (fs.existsSync(rustEnvPath) && fs.readFileSync(rustEnvPath, 'utf8').includes('resolve_mock_mode')) {
+  logPass('src-tauri/src/commands/env.rs Zero-Config Mock 폴백 보존됨');
+} else {
+  logFail('src-tauri/src/commands/env.rs Mock 폴백 로직 누락');
+}
+
+if (fs.existsSync(rustSysPath) && fs.readFileSync(rustSysPath, 'utf8').includes('detect_legacy_electron_data')) {
+  logPass('src-tauri/src/commands/system.rs 레거시 Electron 데이터 감지 보존됨');
+} else {
+  logFail('src-tauri/src/commands/system.rs 레거시 Electron 데이터 감지 누락');
 }
 
 // 종합 결론

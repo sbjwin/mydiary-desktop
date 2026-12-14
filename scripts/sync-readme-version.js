@@ -72,4 +72,16 @@ if (fs.existsSync(googleDriveServicePath)) {
   console.log(`[sync-version] GoogleDriveService.ts 버전이 v${currentVersion}(으)로 동기화되었습니다.`);
 }
 
+// 7. src-tauri/Cargo.toml 동기화
+const cargoTomlPath = path.join(rootDir, 'src-tauri', 'Cargo.toml');
+if (fs.existsSync(cargoTomlPath)) {
+  let cargoToml = fs.readFileSync(cargoTomlPath, 'utf8');
+  cargoToml = cargoToml.replace(
+    /(\[package\][\s\S]*?^version\s*=\s*")\d+\.\d+\.\d+(")/m,
+    `$1${currentVersion}$2`
+  );
+  fs.writeFileSync(cargoTomlPath, cargoToml, 'utf8');
+  console.log(`[sync-version] src-tauri/Cargo.toml 버전이 ${currentVersion}(으)로 동기화되었습니다.`);
+}
+
 
