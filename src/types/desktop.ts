@@ -1,4 +1,4 @@
-export type DesktopRuntimeKind = 'electron' | 'tauri' | 'web';
+export type DesktopRuntimeKind = 'tauri' | 'web';
 
 export type FileFilterType = 'hwpx' | 'docx' | 'pdf' | 'json' | 'all';
 

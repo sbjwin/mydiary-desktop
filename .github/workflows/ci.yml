@@ -55,18 +55,17 @@ jobs:
       - name: 3. 10대 정기 코드 감사 및 계층 무결성 검증
         run: npm run audit
 
-  # 2. 3대 OS 크로스플랫폼 패키징 빌드 매트릭스 검증 (G3 패리티)
+  # 2. 3대 OS 크로스플랫폼 Tauri v2 패키징 빌드 매트릭스 검증 (G3 패리티)
   cross-platform-package-check:
-    name: Package Check (${{ matrix.os }})
+    name: Tauri Package Check (${{ matrix.os }})
     needs: quality-gate
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-latest, ubuntu-22.04]
 
     env:
-      CSC_IDENTITY_AUTO_DISCOVERY: false
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -80,11 +79,19 @@ jobs:
           node-version: 24
           cache: 'npm'
 
-      - name: "[Linux] AppImage 의존 패키지 설치"
+      - name: "[Linux] Tauri 시스템 패키지 설치"
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libfuse2
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf build-essential libssl-dev libfuse2
+
+      - name: Rust 툴체인 설정
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cargo 캐시
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
 
       - name: 의존성 설치
         run: npm ci
@@ -106,15 +113,17 @@ jobs:
             touch .env
           fi
 
-      - name: "[Windows] 패키징 검증 (.exe, portable)"
+      - name: "[Windows] Tauri v2 패키징 검증 (.exe, .msi)"
         if: runner.os == 'Windows'
         run: npm run package:win
 
-      - name: "[macOS] 패키징 검증 (.dmg)"
+      - name: "[macOS] Tauri v2 패키징 검증 (.dmg)"
         if: runner.os == 'macOS'
-        run: npm run package:mac
+        run: |
+          node scripts/verify-package-env.cjs
+          npx tauri build
 
-      - name: "[Linux] 패키징 검증 (.AppImage, .deb)"
+      - name: "[Linux] Tauri v2 패키징 검증 (.AppImage, .deb)"
         if: runner.os == 'Linux'
         run: npm run package:linux
 

@@ -1,5 +1,4 @@
 import type { DesktopBridge } from '../types/desktop.ts';
-import { createElectronBridge } from './electronAdapter.ts';
 import { createTauriBridge, isTauriRuntime } from './tauriAdapter.ts';
 
 let testBridgeOverride: DesktopBridge | null = null;
@@ -41,7 +40,7 @@ export const createWebFallbackBridge = (): DesktopBridge => ({
 });
 
 /**
- * 현재 실행 런타임(테스트 DI -> Tauri -> Electron -> 웹 폴백)에 맞는 DesktopBridge를 반환합니다.
+ * 현재 실행 런타임(테스트 DI -> Tauri -> 웹 폴백)에 맞는 DesktopBridge를 반환합니다.
  */
 export const getDesktopBridge = (): DesktopBridge => {
   if (testBridgeOverride) {
@@ -52,9 +51,6 @@ export const getDesktopBridge = (): DesktopBridge => {
       cachedTauriBridge = createTauriBridge();
     }
     return cachedTauriBridge;
-  }
-  if (typeof window !== 'undefined' && window.electronAPI) {
-    return createElectronBridge(window.electronAPI);
   }
   return createWebFallbackBridge();
 };

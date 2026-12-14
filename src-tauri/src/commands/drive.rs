@@ -55,7 +55,7 @@ pub fn build_multipart_related_body(
 
 pub fn build_drive_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent("MyDiary-Desktop/0.8.0")
+        .user_agent(concat!("MyDiary-Desktop/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| e.to_string())
 }

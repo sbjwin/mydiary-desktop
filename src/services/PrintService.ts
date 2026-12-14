@@ -1,11 +1,9 @@
-import * as docx from 'docx-preview';
 import { showToast } from '../utils/dialog.ts';
 import { formatPhoneInfo } from '../utils/phoneUtils.ts';
 import { getFormattedToday, formatDisplayTime } from '../utils/dateUtils.ts';
 import { escapeHtml } from '../utils/fileUtils.ts';
 import { getTeacherProfile } from '../utils/profileUtils.ts';
 import { getDesktopBridge } from '../platform/desktopBridge.ts';
-import { generateWeeklyReportDocxBlob } from './DocxExportService.ts';
 import type {
   ClassRecord,
   RawStudent,
@@ -1172,79 +1170,7 @@ export const generateWeeklyReportHtml = (
 };
 
 /**
- * DOCX 바이너리를 docx-preview를 통해 A4 1장 최적화 완전한 HTML로 변환
- * (Word 원본 테마, 표 테두리, 행 높이, 셀 패딩, 맑은 고딕 폰트 100% 보존)
- */
-export const renderDocxToHtml = async (
-  docxBlob: Blob,
-  title = '주간업무보고서'
-): Promise<string> => {
-  const container = document.createElement('div');
-  await docx.renderAsync(docxBlob, container, undefined, {
-    inWrapper: false,
-    ignoreWidth: false,
-    ignoreHeight: false,
-    renderHeaders: true,
-    renderFooters: true,
-    renderFootnotes: true,
-    renderEndnotes: true,
-  });
-
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>${escapeHtml(title)}</title>
-  <style>
-    @page {
-      size: A4 portrait;
-      margin: 0;
-    }
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: #ffffff;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    .docx-wrapper {
-      padding: 0 !important;
-      background: #ffffff !important;
-    }
-    section.docx {
-      box-sizing: border-box !important;
-      margin: 0 auto !important;
-      box-shadow: none !important;
-      width: 595.3pt !important;
-      min-height: 841.9pt !important;
-      page-break-after: avoid !important;
-      page-break-inside: avoid !important;
-    }
-    @media print {
-      body {
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      section.docx {
-        box-shadow: none !important;
-        margin: 0 !important;
-      }
-    }
-  </style>
-</head>
-<body>
-  ${container.innerHTML}
-</body>
-</html>`;
-};
-
-/**
- * 주간 업무 보고서 인쇄 실행 (워드 템플릿 기반 자동 렌더링)
+ * 주간 업무 보고서 인쇄 실행 (Typst PDF 렌더링 -> 웹 HTML 인쇄 폴백)
  */
 export const printWeeklyReport = async (
   weeklyPlan: WeeklyPlan | null | undefined
@@ -1269,9 +1195,7 @@ export const printWeeklyReport = async (
       }
     }
 
-    // 워드 템플릿(docs-template.docx) 기반 DOCX Blob 취득 후 HTML 변환
-    const docxBlob = await generateWeeklyReportDocxBlob(weeklyPlan);
-    const html = await renderDocxToHtml(docxBlob, title);
+    const html = generateWeeklyReportHtml(weeklyPlan);
     await executePrintOrPdf(html, title);
   } catch (error) {
     console.error('Failed to print weekly report:', error);
@@ -1281,7 +1205,7 @@ export const printWeeklyReport = async (
 };
 
 /**
- * 주간 업무 보고서 PDF 파일 직접 저장 (docs-template.docx 워드 템플릿 기반 자동 렌더링)
+ * 주간 업무 보고서 PDF 파일 직접 저장 (Typst PDF 저장 -> 웹 HTML 인쇄 폴백)
  */
 export const exportWeeklyReportPdf = async (
   weeklyPlan: WeeklyPlan | null | undefined
@@ -1306,27 +1230,9 @@ export const exportWeeklyReportPdf = async (
       return result;
     }
 
-    // 1. docs-template.docx 기반 완성된 DOCX 바이너리 Blob 취득
-    const docxBlob = await generateWeeklyReportDocxBlob(weeklyPlan);
-
-    // 2. docx-preview를 사용하여 워드 원본 규격 그대로 완벽한 HTML 렌더링
-    const htmlContent = await renderDocxToHtml(docxBlob, defaultFileName.replace('.pdf', ''));
-
-    if (bridge.isDesktop) {
-      const result = await bridge.exportPdf(htmlContent, defaultFileName);
-      if (result.success) {
-        showToast(`PDF 문서가 성공적으로 저장되었습니다. (경로: ${result.filePath})`, 'success');
-        return result;
-      } else if (!result.canceled) {
-        showToast(`PDF 저장 중 오류 발생: ${result.error}`, 'error');
-        return result;
-      }
-      return result;
-    } else {
-      // 웹 환경 브라우저 인쇄 대화상자 fallback (파일명 동기화)
-      await executePrintOrPdf(htmlContent, defaultFileName.replace('.pdf', ''));
-      return undefined;
-    }
+    const htmlContent = generateWeeklyReportHtml(weeklyPlan);
+    await executePrintOrPdf(htmlContent, defaultFileName.replace('.pdf', ''));
+    return undefined;
   } catch (error) {
     console.error('Failed to export PDF:', error);
     const message = error instanceof Error ? error.message : String(error);

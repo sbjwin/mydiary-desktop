@@ -156,25 +156,27 @@ if (scripts['package:win:signed']) {
   logPass('자체 서명 패키징 스크립트 없음 (SAC 차단 위험 방어)');
 }
 
-if (!scripts['package:win'] || !scripts['package:win'].includes('electron-builder --win')) {
-  logFail('표준 무서명 Windows 패키징 스크립트(package:win) 누락 또는 오설정');
+if (!scripts['package:win'] || !scripts['package:win'].includes('tauri build')) {
+  logFail('표준 무서명 Windows 패키징 스크립트(package:win) 누락 또는 오설정 (tauri build 필요)');
 } else {
-  logPass('표준 무서명 Windows 패키징 스크립트 정상 배치됨 (SmartScreen 통과 호환)');
+  logPass('표준 무서명 Tauri v2 Windows 패키징 스크립트 정상 배치됨 (SmartScreen 통과 호환)');
 }
 
 // 7. Zero-Config Mock 폴백 및 키 안전성 검사 (Mock Fallback Integrity)
 logHeader('7. Zero-Config Mock 폴백 및 키 안전성 검사');
-const mainJsPath = path.join(rootDir, 'electron', 'main.js');
+const tauriEnvRsPath = path.join(rootDir, 'src-tauri', 'src', 'commands', 'env.rs');
 const driveServicePath = path.join(srcDir, 'services', 'GoogleDriveService.ts');
 const backupTabPath = path.join(srcDir, 'components', 'BackupSettingTab.tsx');
 
-if (fs.existsSync(mainJsPath)) {
-  const mainJsCode = fs.readFileSync(mainJsPath, 'utf8');
-  if (mainJsCode.includes('isMockAuthEnabled')) {
-    logPass('electron/main.js GCP 키 부재 시 자동 Mock 로그인 폴백 보존됨');
+if (fs.existsSync(tauriEnvRsPath)) {
+  const envRsCode = fs.readFileSync(tauriEnvRsPath, 'utf8');
+  if (envRsCode.includes('resolve_mock_mode') && envRsCode.includes('MYDIARY_REQUIRE_REAL_ENV')) {
+    logPass('src-tauri/src/commands/env.rs GCP 키 부재 시 자동 Mock 로그인 폴백 및 릴리즈 강제 검증 보존됨');
   } else {
-    logFail('electron/main.js에서 isMockAuthEnabled 폴백 로직이 누락됨');
+    logFail('src-tauri/src/commands/env.rs에서 resolve_mock_mode 또는 MYDIARY_REQUIRE_REAL_ENV 검증 로직이 누락됨');
   }
+} else {
+  logFail('src-tauri/src/commands/env.rs 파일 누락');
 }
 
 if (fs.existsSync(driveServicePath)) {
@@ -197,19 +199,22 @@ if (fs.existsSync(backupTabPath)) {
 
 // 8. 데스크톱 런타임 수명주기 검사 (단일 인스턴스 락 & 창 상태 기억)
 logHeader('8. 데스크톱 런타임 수명주기 검사 (Single Instance Lock & Window State)');
-if (fs.existsSync(mainJsPath)) {
-  const mainJsCode = fs.readFileSync(mainJsPath, 'utf8');
-  if (mainJsCode.includes('requestSingleInstanceLock')) {
-    logPass('electron/main.js 단일 인스턴스 락(requestSingleInstanceLock) 중복 실행 방어 보존됨');
+const tauriLibRsPath = path.join(rootDir, 'src-tauri', 'src', 'lib.rs');
+if (fs.existsSync(tauriLibRsPath)) {
+  const libRsCode = fs.readFileSync(tauriLibRsPath, 'utf8');
+  if (libRsCode.includes('tauri_plugin_single_instance')) {
+    logPass('src-tauri/src/lib.rs 단일 인스턴스 락(tauri_plugin_single_instance) 중복 실행 방어 보존됨');
   } else {
-    logFail('electron/main.js 단일 인스턴스 락 누락 (중복 실행 시 로컬스토리지 충돌 위험)');
+    logFail('src-tauri/src/lib.rs 단일 인스턴스 락 누락 (중복 실행 시 로컬스토리지 충돌 위험)');
   }
 
-  if (mainJsCode.includes('loadWindowState') && mainJsCode.includes('saveWindowState')) {
-    logPass('electron/main.js 창 크기/위치 상태 영속화(window-state.json) 정상 적용됨');
+  if (libRsCode.includes('tauri_plugin_window_state')) {
+    logPass('src-tauri/src/lib.rs 창 크기/위치 상태 영속화(tauri_plugin_window_state) 정상 적용됨');
   } else {
-    logFail('electron/main.js 창 상태 영속화 로직 누락');
+    logFail('src-tauri/src/lib.rs 창 상태 영속화 로직 누락');
   }
+} else {
+  logFail('src-tauri/src/lib.rs 파일 누락');
 }
 
 // 9. 루트 마스터 거버넌스 및 문서 SSOT 검사
@@ -271,6 +276,11 @@ for (const file of allSrcFiles) {
 }
 if (bridgeViolations === 0) {
   logPass('모든 소비처가 getDesktopBridge() 단일 진입점만 사용함');
+}
+if (fs.existsSync(path.join(rootDir, 'electron'))) {
+  logFail('레거시 electron/ 디렉터리가 잔존함 (Tauri v2 단독 전환 완료 필요)');
+} else {
+  logPass('레거시 electron/ 디렉터리 제거 완료');
 }
 
 // 13. Tauri v2 아키텍처 무결성 검사 (스토리지·보안·DnD·Mock·레거시 보호)

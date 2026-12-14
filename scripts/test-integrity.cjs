@@ -247,7 +247,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
 
       const createMockDesktopBridge = (overrides = {}) => ({
         ...createWebFallbackBridge(),
-        runtime: 'electron',
+        runtime: 'tauri',
         isDesktop: true,
         platform: 'win32',
         ...overrides,
@@ -290,7 +290,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
 
       setDesktopBridgeForTest({
         ...createWebFallbackBridge(),
-        runtime: 'electron',
+        runtime: 'tauri',
         isDesktop: true,
         platform: 'win32',
         googleLogin: async () => ({ success: false }),
@@ -326,7 +326,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
 
       setDesktopBridgeForTest({
         ...createWebFallbackBridge(),
-        runtime: 'electron',
+        runtime: 'tauri',
         isDesktop: true,
         platform: 'win32',
         googleLogin: async () => ({ success: false }),
@@ -366,7 +366,7 @@ describe('MyDiary Desktop 코어 무결성 검증 (Core Integrity Test Suite)', 
 
       setDesktopBridgeForTest({
         ...createWebFallbackBridge(),
-        runtime: 'electron',
+        runtime: 'tauri',
         isDesktop: true,
         platform: 'win32',
         googleLogin: async () => ({ success: false }),

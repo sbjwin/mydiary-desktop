@@ -1,11 +1,6 @@
-import type { ElectronAPI } from './electron.ts';
 import type { ConfirmOptions, ToastType } from './domain.ts';
 
 declare global {
-  interface Window {
-    electronAPI?: ElectronAPI;
-  }
-
   interface WindowEventMap {
     'mydiary:toast': CustomEvent<{ message: string; type: ToastType }>;
     'mydiary:confirm': CustomEvent<ConfirmOptions>;
