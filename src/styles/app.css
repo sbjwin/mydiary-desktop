@@ -30,8 +30,49 @@ body.has-custom-titlebar.platform-win32 .app-header {
   padding-right: 148px;
 }
 
+body.has-custom-titlebar.runtime-tauri.platform-win32 .app-header {
+  padding-right: 0;
+}
+
 body.has-custom-titlebar.platform-darwin .app-header {
   padding-left: 84px;
+}
+
+.header-drag-spacer {
+  flex: 1;
+  height: 100%;
+  min-width: 10px;
+}
+
+.window-controls {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  width: 138px;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+.window-control-btn {
+  flex: 1;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.window-control-btn:hover {
+  background-color: var(--bg-input);
+}
+
+.window-control-btn.close:hover {
+  background-color: #e81123;
+  color: #ffffff;
 }
 
 body.has-custom-titlebar .app-header button,
@@ -4030,6 +4071,29 @@ body.has-custom-titlebar .app-header .profile-popover-dropdown {
     padding: 6px 10px;
     font-size: 12.5px;
     gap: 6px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .app-header {
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  .header-cmd-btn kbd,
+  .header-theme-btn span {
+    display: none;
+  }
+
+  .user-profile-badge {
+    max-width: 136px;
+    padding: 5px 10px;
+  }
+
+  .user-profile-clickable {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 

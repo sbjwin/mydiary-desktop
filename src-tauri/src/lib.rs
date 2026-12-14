@@ -56,7 +56,9 @@ pub fn run() {
                     let _ = main_win.set_traffic_lights_inset(14.0, 18.0);
                 }
                 #[cfg(target_os = "windows")]
-                let _ = &main_win;
+                {
+                    let _ = main_win.set_decorations(false);
+                }
 
                 let _ = main_win.show();
             }

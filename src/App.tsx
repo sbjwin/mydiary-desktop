@@ -147,17 +147,21 @@ export function App(): React.ReactElement {
     return subscribeSystemTheme(currentTheme);
   }, [currentTheme]);
 
-  // 통합 타이틀바 플랫폼 클래스 동기화
+  // 통합 타이틀바 및 런타임 플랫폼 클래스 동기화
   useEffect(() => {
     const bridge = getDesktopBridge();
+    const runtimeClass = `runtime-${bridge.runtime}`;
+    document.body.classList.add(runtimeClass);
     if (bridge.hasCustomTitleBar) {
       const platformClass = `platform-${bridge.platform || 'win32'}`;
       document.body.classList.add('has-custom-titlebar', platformClass);
       return () => {
-        document.body.classList.remove('has-custom-titlebar', platformClass);
+        document.body.classList.remove('has-custom-titlebar', platformClass, runtimeClass);
       };
     }
-    return undefined;
+    return () => {
+      document.body.classList.remove(runtimeClass);
+    };
   }, []);
 
   const handleSelectTheme = (themeId: ThemeId) => {
@@ -287,6 +291,12 @@ export function App(): React.ReactElement {
         } else if (key === '4') {
           e.preventDefault();
           handleSafeSelectTab('backup');
+        } else if (key === 'r' && !e.shiftKey) {
+          const bridge = getDesktopBridge();
+          if (bridge.runtime === 'tauri' && bridge.platform !== 'darwin') {
+            e.preventDefault();
+            window.location.reload();
+          }
         }
       }
     };

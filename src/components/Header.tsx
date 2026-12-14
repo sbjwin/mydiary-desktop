@@ -17,6 +17,7 @@ import { getTeacherProfile, saveTeacherProfile } from '../services/HwpxExportSer
 import { showToast } from '../utils/dialog';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { WindowControls } from './WindowControls';
 import type { TabId, TeacherProfile, ThemeId } from '../types/domain';
 
 export interface HeaderProps {
@@ -76,15 +77,17 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="app-header">
-      <div className="brand-section">
-        <div className="brand-logo">
+      <div className="brand-section" data-tauri-drag-region>
+        <div className="brand-logo" data-tauri-drag-region>
           <BookOpen size={20} color="#ffffff" />
         </div>
-        <div className="brand-titles">
-          <span className="brand-title">MyDiary</span>
-          <span className="brand-badge">Desktop v0.8.0</span>
+        <div className="brand-titles" data-tauri-drag-region>
+          <span className="brand-title" data-tauri-drag-region>MyDiary</span>
+          <span className="brand-badge" data-tauri-drag-region>Desktop v0.8.0</span>
         </div>
       </div>
+
+      <div className="header-drag-spacer" data-tauri-drag-region />
 
       <nav className="header-nav" role="tablist" aria-label="주요 메뉴">
         {tabs.map((tab) => {
@@ -105,6 +108,8 @@ export const Header: React.FC<HeaderProps> = ({
           );
         })}
       </nav>
+
+      <div className="header-drag-spacer" data-tauri-drag-region />
 
       <div className="header-actions">
         {/* 빠른 이동 (Ctrl+K) 커맨드 팔레트 버튼 */}
@@ -236,6 +241,8 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
       </div>
+
+      <WindowControls />
     </header>
   );
 };

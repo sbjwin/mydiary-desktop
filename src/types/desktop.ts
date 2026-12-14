@@ -217,4 +217,10 @@ export interface DesktopBridge {
     defaultFileName: string
   ) => Promise<SaveFileResult>;
   openTempPdf?: (request: OpenTempPdfRequest) => Promise<SimpleIpcResult>;
+  windowMinimize?: () => Promise<void>;
+  windowToggleMaximize?: () => Promise<void>;
+  windowIsMaximized?: () => Promise<boolean>;
+  windowClose?: () => Promise<void>;
+  showSnapOverlay?: () => Promise<void>;
+  onWindowResized?: (callback: () => void) => () => void;
 }

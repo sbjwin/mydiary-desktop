@@ -34,6 +34,11 @@ async function invokeCommand<T>(cmd: string, args?: Record<string, unknown>): Pr
   return await invoke<T>(cmd, args);
 }
 
+async function getTauriCurrentWindow() {
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  return getCurrentWindow();
+}
+
 /**
  * Tauri v2 IPC 어댑터 (모든 @tauri-apps/api 호출은 동적 import()로 격리)
  */
@@ -91,6 +96,54 @@ export const createTauriBridge = (): DesktopBridge => {
       invokeCommand<SaveFileResult>('export_class_records_pdf', { dto, defaultFileName }),
     openTempPdf: (request: OpenTempPdfRequest) =>
       invokeCommand<SimpleIpcResult>('open_temp_pdf', { request }),
+    windowMinimize: async () => {
+      const win = await getTauriCurrentWindow();
+      await win.minimize();
+    },
+    windowToggleMaximize: async () => {
+      const win = await getTauriCurrentWindow();
+      await win.toggleMaximize();
+    },
+    windowIsMaximized: async () => {
+      const win = await getTauriCurrentWindow();
+      return await win.isMaximized();
+    },
+    windowClose: async () => {
+      const win = await getTauriCurrentWindow();
+      await win.close();
+    },
+    showSnapOverlay: async () => {
+      await invokeCommand<void>('plugin:decorum|show_snap_overlay');
+    },
+    onWindowResized: (callback: () => void) => {
+      let disposed = false;
+      let unlistenFn: (() => void) | null = null;
+
+      void getTauriCurrentWindow()
+        .then((win) =>
+          win.onResized(() => {
+            if (!disposed) callback();
+          })
+        )
+        .then((unlisten) => {
+          if (disposed) {
+            unlisten();
+          } else {
+            unlistenFn = unlisten;
+          }
+        })
+        .catch(() => {
+          // resize listener optional
+        });
+
+      return () => {
+        disposed = true;
+        if (unlistenFn) {
+          unlistenFn();
+          unlistenFn = null;
+        }
+      };
+    },
     onOpenHelp: (callback: (tab: HelpTab) => void) => {
       let disposed = false;
       let unlistenFn: (() => void) | null = null;
